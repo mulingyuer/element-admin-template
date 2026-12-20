@@ -1,7 +1,7 @@
 <!--
  * @Author: mulingyuer
  * @Date: 2026-04-11 16:59:11
- * @LastEditTime: 2026-04-11 17:00:37
+ * @LastEditTime: 2026-12-20 17:24:19
  * @LastEditors: mulingyuer
  * @Description: 登录页面
  * @FilePath: \element-admin-template\src\pages\auth\login\index.vue
@@ -106,9 +106,17 @@ async function onLogin() {
 	const isValid = await ruleFormRef.value.validate(() => {});
 	if (!isValid) return;
 	submitLoading.value = true;
-	// TODO: 先随机一个token，后续改成真正的登录逻辑
+	// TODO: 先随机数据，后续改成真正的登录逻辑
 	setTimeout(async () => {
-		await login(Math.random().toString(36));
+		await login({
+			token: Math.random().toString(36),
+			refreshToken: Math.random().toString(36),
+			tokenExpireTime: Date.now() + 3600 * 1000,
+			user: {
+				id: 1,
+				name: "Admin"
+			}
+		});
 		redirect.replace({ name: "Dashboard" });
 		submitLoading.value = false;
 		ElNotification({
