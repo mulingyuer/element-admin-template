@@ -53,19 +53,19 @@ AI 生成的文档：[《element-admin-template》](https://zread.ai/mulingyuer/
 
 ## 技术栈
 
-| 核心库           | 版本   | 说明                             |
-| :--------------- | :----- | :------------------------------- |
-| **Vue**          | 3.5    | 响应式框架，使用 Composition API |
-| **Vite**         | 8      | 打包工具 / 开发服务器            |
-| **TypeScript**   | 6      | 类型定义                         |
-| **Element Plus** | 2.13   | UI 组件库                        |
-| **Vue Router**   | 5      | 路由管理（文件路由模式）         |
-| **Pinia**        | 3      | 状态管理                         |
-| **VueUse**       | 14     | 组合式工具集                     |
-| **Axios**        | 1.15   | 网络请求库                       |
-| **Sass**         | -      | CSS 预处理器（sass-embedded）    |
-| **Oxlint**       | 1.59   | 代码检查                         |
-| **Oxfmt**        | 0.44   | 代码格式化                       |
+| 核心库           | 版本 | 说明                             |
+| :--------------- | :--- | :------------------------------- |
+| **Vue**          | 3.5  | 响应式框架，使用 Composition API |
+| **Vite**         | 8    | 打包工具 / 开发服务器            |
+| **TypeScript**   | 6    | 类型定义                         |
+| **Element Plus** | 2.13 | UI 组件库                        |
+| **Vue Router**   | 5    | 路由管理（文件路由模式）         |
+| **Pinia**        | 3    | 状态管理                         |
+| **VueUse**       | 14   | 组合式工具集                     |
+| **Axios**        | 1.15 | 网络请求库                       |
+| **Sass**         | -    | CSS 预处理器（sass-embedded）    |
+| **Oxlint**       | 1.59 | 代码检查                         |
+| **Oxfmt**        | 0.44 | 代码格式化                       |
 
 ---
 
@@ -79,6 +79,7 @@ src/
 │   └── images/   # 图片资源
 ├── components/   # 全局公共组件
 ├── composables/  # 组合式函数（useAuth、useModal、useSWR 等）
+├── config/       # 应用配置（侧边栏菜单 menus.ts）
 ├── layouts/      # 布局组件（admin / blank / default）
 │   └── components/admin/  # Admin 布局子组件（Aside、Header、Main、NavTab）
 ├── pages/        # 页面视图（文件路由，自动生成路由）
@@ -88,7 +89,7 @@ src/
 │   └── router-auth/  # 策略模式认证系统
 ├── stores/       # Pinia 状态管理（app / user / nav-tab）
 ├── styles/       # 全局样式（主题、过渡动画、Element Plus 覆盖）
-└── utils/        # 工具函数（缓存、日期、图标注册、菜单生成等）
+└── utils/        # 工具函数（缓存、日期、图标注册等）
 ```
 
 ---
@@ -144,19 +145,23 @@ pnpm analyze      # 构建产物分析
 
 常见变量说明：
 
-| 变量名                       | 说明                                     |
-| :--------------------------- | :--------------------------------------- |
-| `VITE_APP_TITLE`             | 网页标题                                 |
-| `VITE_APP_BASE_URL`          | 应用部署时的基础路径                     |
-| `VITE_APP_LOCAL_KEY_PREFIX`  | localStorage 持久化 key 前缀            |
-| `VITE_APP_API_BASE_URL`      | API 请求基础地址                         |
-| `VITE_APP_GITHUB_PREVIEW`    | 是否为 GitHub 预览模式（启用 Hash 路由） |
+| 变量名                      | 说明                                     |
+| :-------------------------- | :--------------------------------------- |
+| `VITE_APP_TITLE`            | 网页标题                                 |
+| `VITE_APP_BASE_URL`         | 应用部署时的基础路径                     |
+| `VITE_APP_LOCAL_KEY_PREFIX` | localStorage 持久化 key 前缀             |
+| `VITE_APP_API_BASE_URL`     | API 请求基础地址                         |
+| `VITE_APP_GITHUB_PREVIEW`   | 是否为 GitHub 预览模式（启用 Hash 路由） |
 
 ---
 
 ## 路由与页面
 
 项目使用 `vue-router/vite` 插件实现基于文件的路由，页面文件放在 `src/pages/` 目录下即可自动注册路由。
+
+路由配置**不会自动生成侧边栏菜单**。新增页面后必须手动在 `src/config/menus.ts` 中添加菜单项，否则该页面不会出现在侧边栏中。
+
+`meta.title` 和 `meta.icon` 仍用于面包屑和导航标签显示。
 
 ### 页面配置
 
@@ -165,18 +170,54 @@ pnpm analyze      # 构建产物分析
 ```vue
 <script setup lang="ts">
 definePage({
-  name: "Dashboard",
-  meta: {
-    layout: "admin",       // 使用的布局：admin / blank / default
-    auth: ["required"],    // 认证策略：public / guest / required（默认 required）
-    title: "仪表盘",       // 页面标题（用于菜单和标签页）
-    icon: "ri/dashboard-3-line",  // 图标（用于菜单和标签页）
-    affix: true,           // 是否固定在标签页
-    sort: 10,              // 菜单排序
-    isHide: false,         // 是否在菜单中隐藏
-  },
+	name: "Dashboard",
+	meta: {
+		layout: "admin", // 使用的布局：admin / blank / default
+		auth: ["required"], // 认证策略：public / guest / required（默认 required）
+		title: "仪表盘", // 页面标题（用于面包屑和标签页）
+		icon: "ri/dashboard-3-line", // 图标（用于面包屑和标签页）
+		affix: true // 是否固定在标签页
+	}
 });
 </script>
+```
+
+### 侧边栏菜单配置
+
+侧边栏菜单统一在 `src/config/menus.ts` 中手动维护，由 `Menu.vue` 直接引入。
+
+- 数组顺序即菜单展示顺序，`children` 使用相同规则。
+- 内部页面使用真实、完整的路由路径；外部链接使用完整 `http`/`https` 地址，点击后在新标签页打开。
+- 新增页面不会自动出现在侧边栏，必须手动添加菜单项：
+
+```ts
+// src/config/menus.ts
+export const menus: AdminApp.Menu[] = [
+	{
+		path: "/dashboard",
+		title: "仪表盘",
+		icon: "ri/dashboard-3-line"
+	},
+	{
+		path: "/test",
+		title: "测试页面",
+		icon: "ri/flask-line",
+		children: [
+			{
+				path: "/test/test1",
+				title: "测试页面1",
+				icon: "ri/flask-line"
+			}
+		]
+	},
+	{
+		path: "https://github.com/mulingyuer/element-admin-template",
+		title: "Github仓库",
+		icon: "ri/github-fill"
+	}
+];
+
+export default menus;
 ```
 
 ### 认证策略
@@ -260,8 +301,8 @@ const data = await request<UserInfo>({ url: "/user/info" });
 
 // 关闭自动解包，返回完整响应
 const result = await request<RequestResult<UserInfo>>({
-  url: "/user/info",
-  unpack: false,
+	url: "/user/info",
+	unpack: false
 });
 ```
 

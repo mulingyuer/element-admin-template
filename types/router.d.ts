@@ -20,10 +20,6 @@ declare module "vue-router" {
 		title?: string;
 		/** 页面图标 */
 		icon?: IconKey;
-		/** 是否隐藏菜单 */
-		isHide?: boolean;
-		/** 菜单排序 */
-		sort?: number;
 		/** 是否开启keepAlive */
 		keepAlive?: boolean;
 		/** 是否是访客页面 */

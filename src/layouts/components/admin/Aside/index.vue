@@ -1,10 +1,10 @@
 <!--
  * @Author: mulingyuer
  * @Date: 2024-09-27 16:00:24
- * @LastEditTime: 2025-01-16 11:41:23
+ * @LastEditTime: 2026-12-20 18:23:20
  * @LastEditors: mulingyuer
  * @Description: 侧边栏
- * @FilePath: \element-admin-template\src\layout\admin-layout\components\Aside\index.vue
+ * @FilePath: \element-admin-template\src\layouts\components\admin\Aside\index.vue
  * 怎么可能会有bug！！！
 -->
 <template>
@@ -18,7 +18,7 @@
 <script setup lang="ts">
 import { useAppStore } from "@/stores";
 import Logo from "./Logo.vue";
-import Menu from "./Menu.vue";
+import Menu from "./Menu/index.vue";
 
 const appStore = useAppStore();
 

@@ -1,10 +1,10 @@
 <!--
  * @Author: mulingyuer
  * @Date: 2024-09-27 16:40:03
- * @LastEditTime: 2026-04-12 17:38:52
+ * @LastEditTime: 2026-12-20 18:23:22
  * @LastEditors: mulingyuer
  * @Description: 菜单
- * @FilePath: \element-admin-template\src\layouts\components\admin\Aside\Menu.vue
+ * @FilePath: \element-admin-template\src\layouts\components\admin\Aside\Menu\index.vue
  * 怎么可能会有bug！！！
 -->
 <template>
@@ -18,14 +18,14 @@
 			:collapse-transition="false"
 			@select="onMenuSelect"
 		>
-			<MenuItem v-for="item in menuList" :key="item.path" :menu="item" />
+			<MenuItem v-for="item in menus" :key="item.path" :menu="item" />
 		</el-menu>
 	</el-scrollbar>
 </template>
 
 <script setup lang="ts">
 import MenuItem from "./MenuItem.vue";
-
+import menus from "@/layouts/components/admin/Aside/Menu/menus.ts";
 import { useAppStore } from "@/stores";
 
 const router = useRouter();
@@ -33,15 +33,17 @@ const appStore = useAppStore();
 
 /** 当前选择的菜单 */
 const activeMenu = computed(() => router.currentRoute.value.path);
-/** 菜单列表 */
-const menuList = computed(() => appStore.menuList);
-/** 菜单事件 */
+
+/** 菜单选择 */
 function onMenuSelect(path: string) {
-	if (/http(s)?:/.test(path)) {
-		window.open(path, "_blank");
-	} else {
-		router.push(path);
+	const isExternalLink = path.startsWith("http://") || path.startsWith("https://");
+
+	if (isExternalLink) {
+		window.open(path, "_blank", "noopener,noreferrer");
+		return;
 	}
+
+	router.push(path);
 }
 </script>
 

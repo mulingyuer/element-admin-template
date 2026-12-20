@@ -39,8 +39,7 @@ definePage({
 		auth: ["required"],
 		title: "仪表盘",
 		icon: "ri/dashboard-3-line",
-		affix: true,
-		sort: 10
+		affix: true
 	}
 });
 </script>

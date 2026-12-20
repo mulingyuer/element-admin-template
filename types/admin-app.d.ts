@@ -13,10 +13,8 @@ declare namespace AdminApp {
 	/** 菜单数据类型 */
 	interface Menu {
 		path: string;
-		name: string;
 		title: string;
 		icon?: IconKey;
-		sort?: number;
 		children?: Menu[];
 	}
 	/** navTab数据类型 */

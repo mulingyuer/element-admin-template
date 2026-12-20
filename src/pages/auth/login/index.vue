@@ -75,8 +75,7 @@ definePage({
 	meta: {
 		layout: "blank",
 		auth: ["guest"],
-		title: "登录",
-		isHide: true
+		title: "登录"
 	}
 });
 

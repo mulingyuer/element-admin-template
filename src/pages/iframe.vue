@@ -20,8 +20,7 @@ definePage({
 		title: "iframe页面",
 		layout: "admin",
 		auth: ["required"],
-		icon: "ri/window-line",
-		sort: 40
+		icon: "ri/window-line"
 	}
 });
 </script>

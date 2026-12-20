@@ -43,12 +43,6 @@ export const useAppStore = defineStore(
 			isInitRoute.value = init;
 		}
 
-		/** 菜单列表 */
-		const menuList = ref<Array<AdminApp.Menu>>([]);
-		function setMenuList(list: Array<AdminApp.Menu>) {
-			menuList.value = list;
-		}
-
 		/** keep-alive缓存名单 */
 		const keepAliveList = ref<Array<string>>([]);
 		function setKeepAliveList(list: Array<string>) {
@@ -97,8 +91,6 @@ export const useAppStore = defineStore(
 			setIsMobile,
 			isInitRoute,
 			setInitRoute,
-			menuList,
-			setMenuList,
 			keepAliveList,
 			setKeepAliveList,
 			addKeepAlive,

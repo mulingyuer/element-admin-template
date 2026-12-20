@@ -25,8 +25,7 @@ definePage({
 		layout: "admin",
 		auth: ["required"],
 		title: "404",
-		icon: "ri/calendar-close-line",
-		isHide: true
+		icon: "ri/calendar-close-line"
 	}
 });
 </script>

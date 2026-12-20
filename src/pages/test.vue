@@ -18,8 +18,7 @@ definePage({
 		title: "测试页面",
 		layout: "admin",
 		auth: ["required"],
-		icon: "ri/flask-line",
-		sort: 30
+		icon: "ri/flask-line"
 	}
 });
 </script>
