@@ -1,7 +1,7 @@
 /*
  * @Author: mulingyuer
  * @Date: 2026-12-20 15:46:06
- * @LastEditTime: 2026-12-20 17:25:19
+ * @LastEditTime: 2026-12-20 17:56:14
  * @LastEditors: mulingyuer
  * @Description: 项目装配层（构建 http client 单例并注入项目依赖）
  * @FilePath: \element-admin-template\src\request\setup.ts
@@ -101,12 +101,10 @@ export const { request, raw: axiosInstance } = createRequest({
 			if (!refreshToken) return false;
 
 			try {
-				const result = await request<RefreshTokenResult>({
-					url: "/user/refresh-token",
+				const result = await publicRequest<RefreshTokenResult>({
+					url: "/auth/refresh-token",
 					method: "POST",
 					data: { refreshToken },
-					skipTokenRefresh: true,
-					bearerAuth: false,
 					showErrorMessage: false
 				});
 
