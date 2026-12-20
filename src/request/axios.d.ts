@@ -11,9 +11,17 @@ import "axios";
 
 declare module "axios" {
 	export interface AxiosRequestConfig {
-		/** 传 `true` 时启用 axios-retry 失败重试；未声明或 `false` 不重试 */
+		/**
+		 * 是否允许当前请求参与 axios-retry 失败重试。
+		 * @defaultValue 未声明或 `false` 时不重试；项目 `setup.ts` 在 `defaults` 中默认设为 `true`，可在单次请求中以 `false` 关闭
+		 * @remarks 仅当请求实际失败且满足重试条件（网络错误或幂等请求错误）且 `enableRetry === true` 时才会重试
+		 */
 		enableRetry?: boolean;
-		/** 传 `false` 时静默，不弹错误通知；未声明或 `true` 时弹通知 */
+		/**
+		 * 是否允许错误通知。
+		 * @defaultValue 项目 `setup.ts` 在 `defaults` 中默认设为 `true`；核心未显式设置时不弹通知
+		 * @remarks 设为 `false` 时优先于 `showCancelErrorMessage`，且响应拦截器会跳过 `isBusinessError` 业务错误判定
+		 */
 		showErrorMessage?: boolean;
 		/**
 		 * 传 `true` 时取消请求也弹错误通知；未声明或 `false` 时取消静默。
@@ -32,39 +40,44 @@ declare module "axios" {
 		 * ```
 		 */
 		showCancelErrorMessage?: boolean;
-		/** 传 `true` 时由 `unpacker` 解包响应；未声明或 `false` 时返回原始 `response.data` */
+		/**
+		 * 是否由 `unpacker` 解包响应。
+		 * @defaultValue 未声明或 `false` 时返回 `response.data`；项目 `setup.ts` 在 `defaults` 中默认设为 `true`
+		 * @remarks 设为 `true` 且 `createRequest` 已注入 `unpacker` 时才调用解包函数；未注入 `unpacker` 时仍返回 `response.data`
+		 */
 		unpack?: boolean;
 		/**
-		 * 传 `true` 时自动注入 `Authorization: Bearer <token>` 请求头。
+		 * 是否自动注入 `Authorization: Bearer <token>` 请求头。
+		 * @defaultValue 核心未声明时 `false`；项目 `setup.ts` 在 `defaults` 中默认设为 `true`，可在单次请求中以 `false` 关闭
+		 * @remarks
+		 * 仅在 `createRequest` 注入 `getAuthToken` 时才能注入成功：
+		 * - 项目级 `defaults.bearerAuth: true` 但缺少 `getAuthToken`，`createRequest` 创建阶段直接抛错
+		 * - 单次请求开启 `bearerAuth: true` 但未注入 `getAuthToken`，拦截器静默跳过注入
 		 *
-		 * 注意：需要 `createRequest` 已注入 `getAuthToken`，否则运行时抛错。
-		 *
+		 * 默认仅当请求未手动设置 `Authorization` 时才注入，以保留调用方自定义鉴权头。
 		 * 单独命名为 `bearerAuth` 是为了避开 axios 原生 `auth?: AxiosBasicCredentials`（HTTP Basic Auth）字段。
 		 */
 		bearerAuth?: boolean;
 		/**
-		 * 传 `true` 时跳过 401 自动刷新流程。
-		 *
-		 * 当请求携带此标记时：
-		 * - 收到 401 不会触发 token 刷新
-		 * - 收到 401 在 core 层完全静默（不 notify、不 onUnauthorized），由调用方自行处理
-		 *
-		 * **注意**：静默是此标记的副作用。若需要"跳过刷新但仍走 `onUnauthorized`"，此标记不适用。
+		 * 是否跳过 401 自动刷新 Token 流程。
+		 * @defaultValue `false`，即收到 401 时若已配置 `tokenRefresh` 会尝试刷新并重发原请求
+		 * @remarks
+		 * 设为 `true` 时收到 401 不会触发刷新，但仍会进入 401 未授权处理：
+		 * 调用 `onUnauthorized(error, false)`，并在 `showErrorMessage !== false` 时发送"授权失效"通知。
+		 * 因此本标记只跳过刷新，不会静默 401；需要静默时请同时设置 `showErrorMessage: false`。
 		 *
 		 * 典型场景：
-		 * - 刷新 token 的接口本身（防止 401 触发递归刷新）
+		 * - 刷新 Token 的接口本身（防止 401 触发递归刷新）
 		 * - 登录、登出等不需要自动续期的接口
-		 * - 公开接口希望 401 静默失败、不跳转登录页
 		 */
 		skipTokenRefresh?: boolean;
 		/**
-		 * 内部标记：强制注入最新 Bearer token，覆盖已有的 `Authorization` 头。
-		 *
-		 * 默认情况下，请求拦截器仅在 `Authorization` 缺省时才注入 token，
-		 * 以允许调用方手动指定鉴权头。401 重发场景下需绕过这层守卫，
-		 * 用 `getAuthToken()` 拿到最新 token 重新注入。
-		 *
-		 * 仅供 core 层刷新流程内部使用，业务侧不应直接使用（会覆盖手动设置的 `Authorization` 头）。
+		 * 内部标记：强制注入最新 Bearer Token，覆盖已有的 `Authorization` 头。
+		 * @internal 仅供 core 层 401 刷新重发流程使用，业务代码不应设置。
+		 * @remarks
+		 * 默认情况下，请求拦截器仅在 `Authorization` 缺省时才注入 Token，
+		 * 以允许调用方手动指定鉴权头。401 刷新成功后重发原请求时，
+		 * 需通过此标记绕过该守卫，用 `getAuthToken()` 取最新 Token 重新注入。
 		 */
 		_forceBearerAuth?: boolean;
 	}

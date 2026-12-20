@@ -11,7 +11,14 @@ import axios, { type AxiosError, type AxiosRequestConfig } from "axios";
 import axiosRetry, { isNetworkOrIdempotentRequestError } from "axios-retry";
 import { isRetryError, shouldShowErrorMessage } from "./error-utils";
 import { createTokenRefresher } from "./token-refresher";
-import type { CreateRequestOptions, ErrorMessageGetter, RequestClient, RetryConfig } from "./types";
+import type {
+	CreateRequestOptions,
+	CreateRequestOptionsWithBearerAuth,
+	CreateRequestOptionsWithoutBearerAuth,
+	ErrorMessageGetter,
+	RequestClient,
+	RetryConfig
+} from "./types";
 
 /** 兜底错误消息提取：取消 → 取消原因，Error → message，其他 → 未知错误 */
 const defaultGetErrorMessage: ErrorMessageGetter = (error) => {
@@ -37,6 +44,17 @@ const DEFAULT_RETRY_CONFIG = {
 	}
 } satisfies RetryConfig;
 
+/**
+ * 创建请求客户端。
+ * @param options 客户端配置，包含实例默认配置与各类回调
+ * @returns 请求客户端：`request` 用于发起请求，`raw` 为原始 axios 实例
+ * @remarks
+ * 使用重载签名而非单一联合类型签名，使调用处对象字面量的属性悬停提示
+ * 能读取各分支的 JSDoc；默认 `defaults.bearerAuth: true` 时必须提供 `getAuthToken`。
+ */
+export function createRequest(options: CreateRequestOptionsWithBearerAuth): RequestClient;
+export function createRequest(options: CreateRequestOptionsWithoutBearerAuth): RequestClient;
+export function createRequest(options: CreateRequestOptions): RequestClient;
 export function createRequest(options: CreateRequestOptions): RequestClient {
 	const {
 		defaults,

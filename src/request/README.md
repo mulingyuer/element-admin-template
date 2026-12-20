@@ -10,13 +10,16 @@
 src/request/
 ├── index.ts              # 统一导出入口
 ├── setup.ts              # 项目装配层（高内聚业务逻辑，注入项目依赖）
+├── axios.d.ts            # AxiosRequestConfig 自定义字段类型扩展与说明
 ├── types.ts              # 业务响应结构定义
 └── core/                 # 核心请求机制（与具体业务解耦）
     ├── create-request.ts # 请求客户端工厂函数
     ├── error-utils.ts    # 错误判定与处理工具函数
     ├── token-refresher.ts# 并发 Token 刷新去重队列
-    └── types.ts          # 核心类型定义
+    └── types.ts          # 核心类型定义（各配置与回调的 JSDoc 说明）
 ```
+
+> 提示：`createRequest` 的配置项、回调参数与触发时机均已写入公共类型的 JSDoc，直接在编辑器中悬停对应属性即可查看。
 
 ---
 
@@ -46,13 +49,15 @@ sequenceDiagram
     Server-->>Interceptor: 返回 HTTP 响应
 
     alt 响应成功 (2xx)
-        Interceptor->>Interceptor: 业务错误判定 (isBusinessError)
-        alt 业务成功 (code === 200)
+        opt 已注入 isBusinessError 与 notify 且 showErrorMessage !== false
+            Interceptor->>Interceptor: 业务错误判定 (isBusinessError)
+        end
+        alt 业务成功或未执行业务错误判定
             Interceptor-->>Client: 返回响应
-            Client->>Client: 响应解包 (unpacker)
-            Client-->>Caller: 返回业务数据 (T)
-        else 业务失败 (code !== 200)
-            Interceptor->>Interceptor: 触发业务错误通知 (notify)
+            Client->>Client: unpack === true 且已注入 unpacker 时解包 (unpacker)
+            Client-->>Caller: 返回业务数据或 response.data
+        else 业务失败 (ok === false)
+            Interceptor->>Interceptor: 触发业务错误通知 (notify, kind=business)
             Interceptor-->>Caller: Reject(Error)
         end
     else 响应失败 (非 2xx)
@@ -63,11 +68,11 @@ sequenceDiagram
 
 ### 2. 401 自动刷新 Token 流程
 
-当请求返回 `401 Unauthorized` 状态码时，模块会自动尝试刷新 Token 并无感重发原请求。
+当请求返回 `401 Unauthorized` 状态码，且客户端已配置 `tokenRefresh`、请求未设置 `skipTokenRefresh: true` 时，模块会尝试刷新 Token 并无感重发原请求。
 
 ```mermaid
 graph TD
-    A[收到 401 错误] --> B{是否启用刷新且未跳过?<br/>skipTokenRefresh !== true}
+    A[收到 401 错误] --> B{已配置 tokenRefresh 且<br/>skipTokenRefresh !== true?}
     B -- 否 --> C[调用 handleUnauthorized<br/>refreshFailed = false]
     B -- 是 --> D[进入 TokenRefresher 刷新队列]
 
@@ -76,45 +81,145 @@ graph TD
     E -- 否 --> G[发起刷新 Token 请求]
 
     F & G --> H{刷新是否成功?}
-    H -- 是 --> I[更新本地 Token 缓存]
-    I --> J[强制覆盖 Authorization 头部]
-    J --> K[重新发起原请求]
+    H -- 是 --> I[重发原请求<br/>skipTokenRefresh = true，仅原请求带 Authorization 时<br/>设置 _forceBearerAuth 覆盖旧 Token]
+    I --> J[重发成功则正常返回]
 
     H -- 否 --> L[调用 handleUnauthorized<br/>refreshFailed = true]
 
     C & L --> M[触发 onUnauthorized 回调]
-    M --> N[清除本地 Token 并重定向至登录页]
+    M --> N[showErrorMessage !== false 时通知"授权失效"]
+    N --> O[由业务层 onUnauthorized 处理退登与跳转]
 ```
 
 ### 3. 失败自动重试与错误通知
 
 ```mermaid
 graph TD
-    A[请求发生错误] --> B{是否是重试中间错误?<br/>isRetryError}
-    B -- 是 --> C[静默吞掉错误, 等待下一次重试]
-    B -- 否 --> D{是否达到最大重试次数?}
+    A[响应拦截器收到错误] --> B{是否可重试错误?<br/>enableRetry === true 且为网络/幂等错误}
+    B -- 是 --> C[静默 Reject, 由 axios-retry 调度重试]
+    C --> D{达到最大重试次数?}
+    D -- 是 --> E[调用 onMaxRetryTimesExceeded<br/>默认通过 notify 弹出"请求失败"通知]
+    B -- 否 --> F{状态码 401?}
 
-    D -- 是 --> E[触发 onMaxRetryTimesExceeded]
-    E --> F[弹出"请求失败"通知]
+    F -- 是 --> G[进入 401 刷新 / 未授权流程]
+    F -- 否 --> H{shouldShowErrorMessage?<br/>showErrorMessage !== false，取消请求除外}
 
-    D -- 否 --> G{是否满足重试条件?<br/>isRetryableError}
-    G -- 是 --> H[延迟重试]
-    G -- 否 --> I{是否应显示错误通知?<br/>shouldShowErrorMessage}
-
-    I -- 是 --> J[弹出"网络错误"或"授权失效"通知]
-    I -- 否 --> K[静默 Reject]
+    H -- 是 --> I[弹出"网络错误"通知 kind=http]
+    H -- 否 --> J[静默 Reject]
 ```
 
 ---
 
-## 关键配置项说明
+## 配置说明
 
-在发起请求时，可通过 `AxiosRequestConfig` 传入以下自定义配置：
+配置分为两层：
 
-| 配置项             | 类型      | 默认值  | 说明                                                    |
-| :----------------- | :-------- | :------ | :------------------------------------------------------ |
-| `unpack`           | `boolean` | `true`  | 是否自动解包，为 `true` 时直接返回 `response.data.data` |
-| `bearerAuth`       | `boolean` | `true`  | 是否自动注入 `Authorization: Bearer <token>`            |
-| `enableRetry`      | `boolean` | `true`  | 是否在网络错误或幂等请求失败时启用自动重试              |
-| `showErrorMessage` | `boolean` | `true`  | 发生错误时是否弹出全局 Toast 提示                       |
-| `skipTokenRefresh` | `boolean` | `false` | 发生 401 时是否跳过自动刷新 Token 流程                  |
+- **工厂级配置**：调用 `createRequest(options)` 时传入，决定实例默认行为与全局回调，由 `setup.ts` 统一装配。
+- **请求级配置**：调用 `request(config)` / `instance.request(config)` 时传入的标准 `AxiosRequestConfig`，可覆盖工厂级 `defaults` 中的同名字段，也可使用下表列出的自定义字段。
+
+### 1. 工厂级配置（`CreateRequestOptions`）
+
+| 配置项            | 类型                   | 默认值 / 必填                                      | 说明                                                               |
+| :---------------- | :--------------------- | :------------------------------------------------- | :----------------------------------------------------------------- |
+| `defaults`        | `AxiosRequestConfig`   | 可选                                               | 传给 `axios.create()` 的实例默认配置，单次请求可覆盖同名字段       |
+| `getAuthToken`    | `AuthTokenGetter`      | `defaults.bearerAuth: true` 时必填                 | 返回当前 Token；空值表示不注入 `Authorization`，缺失时创建阶段抛错 |
+| `retry`           | `RetryConfig`          | `retries: 3`、`retryDelay: n * 800`                | 与默认重试配置按属性浅合并；`enableRetry` 决定请求是否真正参与重试 |
+| `notify`          | `NotifyFn`             | 可选                                               | 错误通知入口；未注入时不发送通知，且 `isBusinessError` 不会被调用  |
+| `getErrorMessage` | `ErrorMessageGetter`   | 取消取原因、Error 取 `message`、其他返回"未知错误" | 将未知错误转换为通知正文                                           |
+| `unpacker`        | `Unpacker`             | 可选                                               | 仅单次请求 `unpack: true` 时调用，返回业务数据                     |
+| `isBusinessError` | `BusinessErrorChecker` | 可选                                               | 响应成功时判定业务状态；返回 `ok: false` 会通知并拒绝请求          |
+| `onUnauthorized`  | `OnUnauthorized`       | 可选                                               | 401 跳过刷新或刷新失败时调用，`refreshFailed` 标识是否刷新失败     |
+| `tokenRefresh`    | `TokenRefreshConfig`   | 可选                                               | 配置后才启用 401 自动刷新；未配置时 401 直接进入 `onUnauthorized`  |
+
+### 2. 请求级配置（`AxiosRequestConfig` 自定义字段）
+
+以下字段由 `src/request/axios.d.ts` 扩展，`setup.ts` 在 `defaults` 中设置了项目默认值，均可在单次请求中覆盖：
+
+| 配置项                   | 类型      | 核心默认       | 项目 `setup.ts` 默认 | 说明                                                                                 |
+| :----------------------- | :-------- | :------------- | :------------------- | :----------------------------------------------------------------------------------- |
+| `unpack`                 | `boolean` | `false`        | `true`               | 为 `true` 且已注入 `unpacker` 时解包并返回业务数据，否则返回 `response.data`         |
+| `bearerAuth`             | `boolean` | `false`        | `true`               | 为 `true` 时注入 `Authorization: Bearer <token>`，已有手工 `Authorization` 时保留    |
+| `enableRetry`            | `boolean` | `false`        | `true`               | 为 `true` 且发生网络/幂等错误时参与重试                                              |
+| `showErrorMessage`       | `boolean` | 通知（`true`） | 通知（`true`）       | 设为 `false` 时不弹错误通知，同时跳过 `isBusinessError` 判定，优先级高于取消通知开关 |
+| `showCancelErrorMessage` | `boolean` | `false`        | `false`              | 取消请求时是否通知；仅在 `showErrorMessage !== false` 时生效                         |
+| `skipTokenRefresh`       | `boolean` | `false`        | `false`              | 401 时跳过自动刷新，但仍执行 `onUnauthorized` 与"授权失效"通知                       |
+| `_forceBearerAuth`       | `boolean` | —              | —                    | 内部字段，仅刷新后重发原请求时使用，业务代码不应设置                                 |
+
+### 3. 使用示例
+
+最小可用配置（不开启鉴权、不解包、不通知、不重试）：
+
+```ts
+import { createRequest } from "@/request";
+
+const client = createRequest({
+	defaults: { baseURL: "/api", timeout: 15000 }
+});
+
+const data = await client.request({ url: "/user/info" });
+```
+
+默认开启 Bearer 鉴权（`defaults.bearerAuth: true` 时必须提供 `getAuthToken`，否则产生类型错误并在运行时抛错）：
+
+```ts
+const client = createRequest({
+	defaults: { baseURL: "/api", bearerAuth: true },
+	getAuthToken: () => getStoredToken()
+});
+```
+
+完整业务配置：
+
+```ts
+const client = createRequest({
+	defaults: {
+		baseURL: "/api",
+		timeout: 15000,
+		unpack: true,
+		bearerAuth: true,
+		enableRetry: true
+	},
+	getAuthToken: () => getStoredToken(),
+	notify: ({ title, message }) => showNotification(title, message),
+	getErrorMessage: (error) => (error instanceof Error ? error.message : "未知错误"),
+	isBusinessError: (response) => {
+		if (response.config.unpack !== true) return { ok: true };
+		const { code, msg } = response.data;
+		return code === 200 ? { ok: true } : { ok: false, message: msg || "系统处理失败" };
+	},
+	unpacker: (response) => response.data.data,
+	onUnauthorized: (_error, refreshFailed) => {
+		redirectToLogin(refreshFailed ? "登录已过期" : "请先登录");
+	},
+	tokenRefresh: {
+		doRefresh: async () => {
+			try {
+				await refreshAndStoreToken();
+				return true;
+			} catch {
+				return false;
+			}
+		}
+	}
+});
+```
+
+单次请求覆盖默认配置与禁用各流程：
+
+```ts
+// 覆盖默认值：不注入 Token、不重试、不解包
+await client.request({
+	url: "/public/data",
+	bearerAuth: false,
+	enableRetry: false,
+	unpack: false
+});
+
+// 禁用错误通知，同时跳过业务错误判定
+await client.request({ url: "/silent", showErrorMessage: false });
+
+// 跳过 401 自动刷新（仍会触发 onUnauthorized 与"授权失效"通知）
+await client.request({ url: "/user/refresh-token", method: "POST", skipTokenRefresh: true });
+```
+
+> 401 自动刷新依赖关系：必须同时满足「`createRequest` 配置了 `tokenRefresh`」与「请求未设置 `skipTokenRefresh: true`」。刷新成功后会用新 Token 重发一次原请求；刷新失败或未进入刷新流程时，都会调用 `onUnauthorized`（`refreshFailed` 分别为 `true` / `false`）。
