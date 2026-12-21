@@ -1,7 +1,7 @@
 /*
  * @Author: mulingyuer
  * @Date: 2024-09-25 11:34:06
- * @LastEditTime: 2026-12-20 17:21:36
+ * @LastEditTime: 2026-12-21 20:55:00
  * @LastEditors: mulingyuer
  * @Description: 用户数据模块
  * @FilePath: \element-admin-template\src\stores\modules\user\index.ts
@@ -53,6 +53,6 @@ export const useUserStore = defineStore(
 		};
 	},
 	{
-		storage: "localStorage"
+		persist: true
 	}
 );

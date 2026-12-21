@@ -38,7 +38,7 @@ AI 生成的文档：[《element-admin-template》](https://zread.ai/mulingyuer/
   - 集成 `unplugin-icons`，支持 **Remix Icon** 图标集。
   - 支持**自定义 SVG 图标**（brand 彩色图标 + ui 单色图标，本地文件自动加载）。
   - 提供 `icon-registry` 图标注册表，支持字符串 key 映射图标组件。
-- **Pinia 3**: 状态管理，集成 `@erlihs/pinia-plugin-storage` 实现命名空间化的 localStorage 持久化。
+- **Pinia 3**: 状态管理，集成 `pinia-plugin-persistedstate` 实现命名空间化的 localStorage 持久化。
 - **策略模式路由守卫**: 支持 `public`、`guest`、`required` 三种认证策略，可组合使用。
 - **Axios 封装**: 现代化的请求模块，支持 `axios-retry` 自动重试、Bearer Token 注入、响应自动解包、业务错误处理。
 - **SWR 数据获取**: 内置 `useSWR` 组合式函数，支持 stale-while-revalidate 缓存策略。

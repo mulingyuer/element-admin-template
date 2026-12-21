@@ -1,7 +1,7 @@
 /*
  * @Author: mulingyuer
  * @Date: 2024-09-25 11:43:53
- * @LastEditTime: 2026-04-12 22:33:42
+ * @LastEditTime: 2026-12-21 21:00:49
  * @LastEditors: mulingyuer
  * @Description: 数据仓库
  * @FilePath: \element-admin-template\src\stores\index.ts
@@ -9,12 +9,12 @@
  */
 import type { App } from "vue";
 import { createPinia } from "pinia";
-import { createPiniaPluginStorage } from "@erlihs/pinia-plugin-storage";
+import { createPersistedState } from "pinia-plugin-persistedstate";
 
 export const store = createPinia();
 store.use(
-	createPiniaPluginStorage({
-		namespace: import.meta.env.VITE_APP_LOCAL_KEY_PREFIX
+	createPersistedState({
+		key: (id) => `${import.meta.env.VITE_APP_LOCAL_KEY_PREFIX}:${id}`
 	})
 );
 

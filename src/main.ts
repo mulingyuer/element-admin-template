@@ -12,8 +12,8 @@ import { ElementPlusPlugin } from "@/plugins/element-plus";
 async function setupApp() {
 	const app = createApp(App);
 
-	app.use(ElementPlusPlugin);
 	app.use(piniaStore);
+	app.use(ElementPlusPlugin);
 	await setupRouter(app);
 
 	app.mount("#app");

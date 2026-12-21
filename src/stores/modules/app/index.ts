@@ -1,7 +1,7 @@
 /*
  * @Author: mulingyuer
  * @Date: 2024-09-26 11:22:25
- * @LastEditTime: 2025-01-16 11:14:31
+ * @LastEditTime: 2026-12-21 20:55:00
  * @LastEditors: mulingyuer
  * @Description: 应用配置
  * @FilePath: \element-admin-template\src\stores\modules\app\index.ts
@@ -103,9 +103,8 @@ export const useAppStore = defineStore(
 		};
 	},
 	{
-		storage: {
-			adapter: "localStorage",
-			include: ["language", "isCollapse"]
+		persist: {
+			pick: ["language", "isCollapse"]
 		}
 	}
 );

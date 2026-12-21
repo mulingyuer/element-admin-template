@@ -1,7 +1,7 @@
 /*
  * @Author: mulingyuer
  * @Date: 2024-09-30 10:27:38
- * @LastEditTime: 2025-12-17 15:50:44
+ * @LastEditTime: 2026-12-21 20:55:00
  * @LastEditors: mulingyuer
  * @Description: navTab数据
  * @FilePath: \element-admin-template\src\stores\modules\nav-tab\index.ts
@@ -106,6 +106,6 @@ export const useNavTabStore = defineStore(
 		};
 	},
 	{
-		storage: "localStorage"
+		persist: true
 	}
 );
