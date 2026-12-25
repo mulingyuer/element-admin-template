@@ -62,6 +62,20 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    'TableBasic': RouteRecordInfo<
+      'TableBasic',
+      '/table/basic',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    'TableSelection': RouteRecordInfo<
+      'TableSelection',
+      '/table/selection',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/test': RouteRecordInfo<
       '/test',
       '/test',
@@ -125,6 +139,18 @@ declare module 'vue-router/auto-routes' {
     'src/pages/iframe/github.vue': {
       routes:
         | '/iframe/github'
+      views:
+        | never
+    }
+    'src/pages/table/basic.vue': {
+      routes:
+        | 'TableBasic'
+      views:
+        | never
+    }
+    'src/pages/table/selection.vue': {
+      routes:
+        | 'TableSelection'
       views:
         | never
     }

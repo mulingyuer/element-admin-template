@@ -32,6 +32,16 @@ export const menus: AdminApp.Menu[] = [
 		]
 	},
 	{
+		path: "/table/basic",
+		title: "基础表格",
+		icon: "ri/table-line"
+	},
+	{
+		path: "/table/selection",
+		title: "多选表格",
+		icon: "ri/table-line"
+	},
+	{
 		path: "/iframe",
 		title: "iframe页面",
 		icon: "ri/window-line",

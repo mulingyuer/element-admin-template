@@ -10,6 +10,7 @@
 import type { Component } from "vue";
 import RiDashboard3Line from "~icons/ri/dashboard-3-line";
 import RiFlaskLine from "~icons/ri/flask-line";
+import RiTableLine from "~icons/ri/table-line";
 import RiGithubFill from "~icons/ri/github-fill";
 import RiGithubLine from "~icons/ri/github-line";
 import RiWindowLine from "~icons/ri/window-line";
@@ -18,6 +19,7 @@ import RiCalendarCloseLine from "~icons/ri/calendar-close-line";
 const iconRegistry = {
 	"ri/dashboard-3-line": RiDashboard3Line,
 	"ri/flask-line": RiFlaskLine,
+	"ri/table-line": RiTableLine,
 	"ri/github-fill": RiGithubFill,
 	"ri/github-line": RiGithubLine,
 	"ri/window-line": RiWindowLine,
