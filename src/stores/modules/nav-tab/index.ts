@@ -8,6 +8,7 @@
  * 怎么可能会有bug！！！
  */
 import { defineStore } from "pinia";
+import { isNavigationFailure } from "vue-router";
 import router from "@/router";
 
 export const useNavTabStore = defineStore(
@@ -19,6 +20,24 @@ export const useNavTabStore = defineStore(
 			navTabList.value = [];
 		}
 
+		/** 导航到有效标签后提交关闭结果；导航失败时保留原列表。 */
+		async function updateNavTabList(
+			nextNavTabList: AdminApp.NavTabData[],
+			fallbackFullPath: string
+		) {
+			const currentFullPath = router.currentRoute.value.fullPath;
+			const retainsCurrentRoute = nextNavTabList.some((item) => item.fullPath === currentFullPath);
+
+			if (!retainsCurrentRoute) {
+				const result = await router.push(fallbackFullPath);
+				// 取消、重定向失败或守卫拒绝时，不提交可能导致路由悬空的列表。
+				if (isNavigationFailure(result)) return false;
+			}
+
+			navTabList.value = nextNavTabList;
+			return true;
+		}
+
 		/** 新增navTab */
 		function addNavTab(data: AdminApp.NavTabData) {
 			if (!data.title) return;
@@ -28,70 +47,76 @@ export const useNavTabStore = defineStore(
 			navTabList.value.push(data);
 		}
 
-		/** 删除navTab */
-		function removeNavTab(fullPath: string) {
-			const isActive = router.currentRoute.value.fullPath === fullPath;
-			let newNavTabList = navTabList.value.filter(
+		/** 删除指定navTab */
+		async function removeNavTab(fullPath: string) {
+			const newNavTabList = navTabList.value.filter(
 				(item) => item.fullPath !== fullPath || item.affix
 			);
-			if (isActive) {
-				// 如果删除的navTab是当前激活的，且存在其他navTab，则激活最后一个navTab
-				if (newNavTabList.length > 0) {
-					router.push(newNavTabList[newNavTabList.length - 1]!.fullPath);
-				} else {
-					newNavTabList = navTabList.value;
-					ElMessage.warning("当前已是最后一个页面");
-				}
+
+			// 当前只剩一个普通标签时，拒绝删除最后一个页面。
+			if (
+				navTabList.value.length === 1 &&
+				navTabList.value[0]?.fullPath === fullPath &&
+				!navTabList.value[0]?.affix
+			) {
+				ElMessage.warning("当前已是最后一个页面");
+				return false;
 			}
 
-			navTabList.value = newNavTabList;
+			// 固定标签或不存在的标签没有被删除时，保持原列表。
+			if (newNavTabList.length === navTabList.value.length) {
+				return false;
+			}
+
+			const fallbackFullPath = newNavTabList[newNavTabList.length - 1]?.fullPath ?? fullPath;
+			return await updateNavTabList(newNavTabList, fallbackFullPath);
 		}
 
-		/** 删除左侧的navTab */
-		function removeLeftNavTab(fullPath: string) {
+		/** 删除目标左侧的普通标签 */
+		async function removeLeftNavTab(fullPath: string) {
 			const findIndex = navTabList.value.findIndex((item) => item.fullPath === fullPath);
-			if (findIndex === -1) return;
-			// 筛选左侧固定navTab
+			if (findIndex === -1) return false;
+
 			const leftAffixList = navTabList.value.slice(0, findIndex).filter((item) => item.affix);
+			const newNavTabList = [...leftAffixList, ...navTabList.value.slice(findIndex)];
 
-			navTabList.value = [...leftAffixList, ...navTabList.value.slice(findIndex)];
+			// 当前路由若位于被关闭区域，则导航到右键目标。
+			return await updateNavTabList(newNavTabList, fullPath);
 		}
 
-		/** 删除右侧的navTab */
-		function removeRightNavTab(fullPath: string) {
+		/** 删除目标右侧的普通标签 */
+		async function removeRightNavTab(fullPath: string) {
 			const findIndex = navTabList.value.findIndex((item) => item.fullPath === fullPath);
-			if (findIndex === -1) return;
-			// 筛选右侧固定navTab
-			const rightAffixList = navTabList.value.slice(findIndex + 1).filter((item) => item.affix);
+			if (findIndex === -1) return false;
 
-			navTabList.value = [...navTabList.value.slice(0, findIndex + 1), ...rightAffixList];
+			const rightAffixList = navTabList.value.slice(findIndex + 1).filter((item) => item.affix);
+			const newNavTabList = [...navTabList.value.slice(0, findIndex + 1), ...rightAffixList];
+
+			return await updateNavTabList(newNavTabList, fullPath);
 		}
 
-		/** 删除其他navTab */
-		function removeOtherNavTab(fullPath: string) {
-			// 筛选出当前navTab的左右固定navTab
+		/** 只保留右键目标和固定标签 */
+		async function removeOtherNavTab(fullPath: string) {
 			const newNavTabList = navTabList.value.filter(
 				(item) => item.affix || item.fullPath === fullPath
 			);
 
-			navTabList.value = newNavTabList;
+			// 当前页面被关闭时，先导航到右键目标。
+			return await updateNavTabList(newNavTabList, fullPath);
 		}
 
-		/** 删除所有navTab */
-		function removeAllNavTab() {
+		/** 关闭全部普通标签 */
+		async function removeAllNavTab() {
+			const activeFullPath = router.currentRoute.value.fullPath;
 			let newNavTabList = navTabList.value.filter((item) => item.affix);
-			// 如果一个路由都没有，则保留当前激活的路由
+
+			// 没有固定标签时保留当前页面，维持原有“至少一个标签”约束。
 			if (newNavTabList.length === 0) {
-				const activeRoute = router.currentRoute.value;
-				newNavTabList = navTabList.value.filter((item) => item.fullPath === activeRoute.fullPath);
+				newNavTabList = navTabList.value.filter((item) => item.fullPath === activeFullPath);
 			}
 
-			navTabList.value = newNavTabList;
-
-			// 如果存在其他navTab，则激活最后一个navTab
-			if (newNavTabList.length > 0) {
-				router.push(newNavTabList[newNavTabList.length - 1]!.fullPath);
-			}
+			const fallbackFullPath = newNavTabList[newNavTabList.length - 1]?.fullPath ?? activeFullPath;
+			return await updateNavTabList(newNavTabList, fallbackFullPath);
 		}
 
 		return {

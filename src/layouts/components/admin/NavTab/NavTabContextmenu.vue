@@ -46,8 +46,8 @@ useEventListener(document, "click", () => {
 });
 
 /** 点击事件 */
-function onclick(item: NavTabToolsItem) {
-	navTabCommand(item.key, props.fullPath);
+async function onclick(item: NavTabToolsItem) {
+	await navTabCommand(item.key, props.fullPath);
 }
 </script>
 

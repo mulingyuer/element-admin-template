@@ -59,13 +59,10 @@ export const useAppStore = defineStore(
 			}
 		}
 
-		/** 是否清理keep-alive缓存 */
+		/** 当前路由组件是否显示 */
 		const reloadFlag = ref(true);
-		function setReloadFlag() {
-			reloadFlag.value = false;
-			nextTick(() => {
-				reloadFlag.value = true;
-			});
+		function setReloadFlag(value: boolean) {
+			reloadFlag.value = value;
 		}
 
 		/** 路由动画 */

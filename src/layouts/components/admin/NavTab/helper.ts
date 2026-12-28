@@ -8,6 +8,7 @@
  * 怎么可能会有bug！！！
  */
 import type { Component } from "vue";
+import router from "@/router";
 import { useNavTabStore, useAppStore } from "@/stores";
 import RiRefreshLine from "~icons/ri/refresh-line";
 import RiCloseLine from "~icons/ri/close-line";
@@ -15,7 +16,7 @@ import RiArrowLeftDoubleLine from "~icons/ri/arrow-left-double-line";
 import RiArrowRightDoubleLine from "~icons/ri/arrow-right-double-line";
 import RiArrowLeftRightLine from "~icons/ri/arrow-left-right-line";
 import RiContractLeftRightLine from "~icons/ri/contract-left-right-line";
-import { removeComponentWrapper } from "../Main/component-wrapper-cache";
+import { invalidatePageCaches } from "../Main/page-cache-lifecycle";
 
 export interface NavTabToolsItem {
 	icon: Component;
@@ -108,46 +109,73 @@ export function updateNavTabToolsList(fullPath: string, affix?: boolean) {
 	}
 }
 
-/** 执行标签关闭操作，并清理操作后已经移除标签的包装组件。 */
-export function runNavTabAction(action: () => void) {
+/** 等待关闭操作提交后，失效实际移除标签的页面缓存。 */
+export async function runNavTabAction(action: () => Promise<boolean>) {
 	// helper 可由多个组件直接调用，使用 Store 前完成懒初始化。
 	if (!navTabStore) navTabStore = useNavTabStore();
 
 	// action 可能保留固定标签，因此不能提前按点击目标直接删除缓存。
 	const previousFullPaths = navTabStore.navTabList.map((item) => item.fullPath);
-	action();
+	const committed = await action();
+
+	// 导航失败或 Store 拒绝删除时，不清理任何缓存。
+	if (!committed) return;
 
 	const retainedFullPaths = new Set(navTabStore.navTabList.map((item) => item.fullPath));
-	previousFullPaths.forEach((fullPath) => {
-		if (!retainedFullPaths.has(fullPath)) removeComponentWrapper(fullPath);
-	});
+	const removedFullPaths = previousFullPaths.filter((fullPath) => !retainedFullPaths.has(fullPath));
+
+	await invalidatePageCaches(removedFullPaths);
+}
+
+/** 刷新当前目标；非当前标签只失效自身缓存，不影响当前页面。 */
+export async function refreshNavTab(fullPath: string) {
+	if (!appStore) appStore = useAppStore();
+
+	const isCurrent = router.currentRoute.value.fullPath === fullPath;
+
+	// 非当前标签不会切换 reloadFlag，也不会注册缓存。
+	if (!isCurrent) {
+		await invalidatePageCaches([fullPath]);
+		return;
+	}
+
+	appStore.setReloadFlag(false);
+	try {
+		await invalidatePageCaches([fullPath]);
+
+		// 刷新过程中若用户切走，不要重新注册旧目标。
+		const isStillCurrent = router.currentRoute.value.fullPath === fullPath;
+		if (isStillCurrent && router.resolve(fullPath).meta.keepAlive === true) {
+			appStore.addKeepAlive(fullPath);
+		}
+	} finally {
+		// 即使缓存失效出现异常，也不要让当前内容永久隐藏。
+		appStore.setReloadFlag(true);
+	}
 }
 
 /** 指令触发 */
-export function navTabCommand(command: string, fullPath: string) {
+export async function navTabCommand(command: string, fullPath: string) {
 	if (!appStore) appStore = useAppStore();
 
 	switch (command) {
 		case "refresh":
-			// 右键菜单刷新目标可能不是当前路由，删除传入 fullPath 对应定义。
-			removeComponentWrapper(fullPath);
-			appStore.setReloadFlag();
+			await refreshNavTab(fullPath);
 			break;
 		case "closeCurrent":
-			// 保持 Store 的原有关闭与路由切换规则，包装缓存只在操作后清理。
-			runNavTabAction(() => navTabStore.removeNavTab(fullPath));
+			await runNavTabAction(() => navTabStore.removeNavTab(fullPath));
 			break;
 		case "closeLeft":
-			runNavTabAction(() => navTabStore.removeLeftNavTab(fullPath));
+			await runNavTabAction(() => navTabStore.removeLeftNavTab(fullPath));
 			break;
 		case "closeRight":
-			runNavTabAction(() => navTabStore.removeRightNavTab(fullPath));
+			await runNavTabAction(() => navTabStore.removeRightNavTab(fullPath));
 			break;
 		case "closeOther":
-			runNavTabAction(() => navTabStore.removeOtherNavTab(fullPath));
+			await runNavTabAction(() => navTabStore.removeOtherNavTab(fullPath));
 			break;
 		case "closeAll":
-			runNavTabAction(() => navTabStore.removeAllNavTab());
+			await runNavTabAction(() => navTabStore.removeAllNavTab());
 			break;
 		default:
 			ElMessage.warning("未知指令");

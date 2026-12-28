@@ -9,7 +9,7 @@
  */
 import { useUserStore, useNavTabStore } from "@/stores";
 import type { LoginResult } from "@/api/auth";
-import { clearComponentWrappers } from "@/layouts/components/admin/Main/component-wrapper-cache";
+import { clearPageCaches } from "@/layouts/components/admin/Main/page-cache-lifecycle";
 
 export function useAuth() {
 	const userStore = useUserStore();
@@ -17,8 +17,8 @@ export function useAuth() {
 
 	/** 登录通用处理 */
 	async function login(loginResult: LoginResult) {
-		// 先清除旧会话缓存，再写入新用户信息和新会话标签。
-		clearComponentWrappers();
+		// 先销毁旧会话实例，避免新会话复用旧页面状态。
+		await clearPageCaches();
 		navTabStore.clearNavTabList();
 		userStore.setUserData(loginResult);
 	}
@@ -26,11 +26,10 @@ export function useAuth() {
 	/** 退出通用处理 */
 	async function logout() {
 		userStore.setUserData(null);
-		setTimeout(() => {
-			// 与现有标签清理保持相同时序，避免退出过程中的路由切换复用缓存。
-			clearComponentWrappers();
-			navTabStore.clearNavTabList();
-		});
+
+		// 等待 KeepAlive 裁剪后再让调用方切换到登录页。
+		await clearPageCaches();
+		navTabStore.clearNavTabList();
 	}
 
 	return {

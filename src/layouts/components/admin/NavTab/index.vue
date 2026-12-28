@@ -87,9 +87,8 @@ function onTabChange(fullPath: TabPaneName) {
 }
 
 /** 关闭tab */
-function onCloseNavTab(fullPath: string) {
-	// 关闭失败或保留固定标签时，不会误删包装定义。
-	runNavTabAction(() => navTabStore.removeNavTab(fullPath));
+async function onCloseNavTab(fullPath: string) {
+	await runNavTabAction(() => navTabStore.removeNavTab(fullPath));
 }
 
 /** 右键菜单 */

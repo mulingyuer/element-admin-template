@@ -45,32 +45,29 @@
 </template>
 
 <script setup lang="ts">
-import { useAppStore } from "@/stores";
-import { navTabCommand, navTabToolsList, updateNavTabToolsList } from "./helper";
-import { removeComponentWrapper } from "../Main/component-wrapper-cache";
+import { navTabCommand, navTabToolsList, refreshNavTab, updateNavTabToolsList } from "./helper";
 
 const route = useRoute();
-const appStore = useAppStore();
 
-/** 刷新页面 */
+/** 防止刷新期间重复创建页面实例 */
 const loading = ref(false);
-function onRefresh() {
-	// 防止动画期间重复触发刷新。
+async function onRefresh() {
 	if (loading.value) return;
 	loading.value = true;
 
-	// 必须先删除旧包装定义，再通过 reloadFlag 触发重新挂载。
-	removeComponentWrapper(route.fullPath);
-	appStore.setReloadFlag();
-
-	setTimeout(() => {
+	try {
+		// 异步期间捕获目标，避免当前路由变化后清理错误页面。
+		const targetFullPath = route.fullPath;
+		await refreshNavTab(targetFullPath);
+	} finally {
+		// loading 只表达本次刷新过程，不再依赖固定的 setTimeout。
 		loading.value = false;
-	}, 1000);
+	}
 }
 
 /** 指令触发 */
-function onCommand(command: string) {
-	navTabCommand(command, route.fullPath);
+async function onCommand(command: string) {
+	await navTabCommand(command, route.fullPath);
 }
 /** 菜单显示 */
 function onVisibleChange(show: boolean) {
