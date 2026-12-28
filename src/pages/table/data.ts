@@ -1,4 +1,4 @@
-/** 表格示例共享的模拟数据、类型和筛选选项 */
+/** 表格示例共享的模拟数据和类型 */
 
 export type UserRole = "管理员" | "运营" | "开发" | "访客";
 export type UserStatus = "启用" | "停用";
@@ -13,9 +13,7 @@ export interface TableUser {
 	updatedAt: string;
 }
 
-export const roleOptions: UserRole[] = ["管理员", "运营", "开发", "访客"];
-
-export const statusOptions: UserStatus[] = ["启用", "停用"];
+const roleOptions: UserRole[] = ["管理员", "运营", "开发", "访客"];
 
 /** 使用确定性的模拟数据，避免刷新页面后筛选和多选结果发生变化 */
 export const tableUserList: TableUser[] = Array.from({ length: 96 }, (_, index) => {

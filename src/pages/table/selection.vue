@@ -1,48 +1,33 @@
 <template>
 	<div class="table-page">
-		<div class="table-card">
-			<el-form :model="filterForm" inline class="filter-form" @submit.prevent="handleSearch">
-				<el-form-item label="关键词" class="filter-item">
-					<el-input
-						v-model="filterForm.keyword"
-						class="filter-keyword"
-						placeholder="用户名 / 邮箱"
-						clearable
-					/>
-				</el-form-item>
-				<el-form-item label="角色" class="filter-item">
-					<el-select
-						v-model="filterForm.role"
-						class="filter-select"
-						placeholder="全部角色"
-						clearable
-						:value-on-clear="''"
-					>
-						<el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
-					</el-select>
-				</el-form-item>
-				<el-form-item label="状态" class="filter-item">
+		<QueryFilter :model="filterForm" @search="handleSearch" @reset="handleReset">
+			<el-form-item label="关键词">
+				<el-input v-model="filterForm.keyword" placeholder="用户名 / 邮箱" clearable />
+			</el-form-item>
+			<el-form-item label="角色">
+				<el-select v-model="filterForm.role" placeholder="全部角色" clearable :value-on-clear="''">
+					<el-option label="管理员" value="管理员" />
+					<el-option label="运营" value="运营" />
+					<el-option label="开发" value="开发" />
+					<el-option label="访客" value="访客" />
+				</el-select>
+			</el-form-item>
+			<template #collapsible>
+				<el-form-item label="状态">
 					<el-select
 						v-model="filterForm.status"
-						class="filter-select"
 						placeholder="全部状态"
 						clearable
 						:value-on-clear="''"
 					>
-						<el-option
-							v-for="status in statusOptions"
-							:key="status"
-							:label="status"
-							:value="status"
-						/>
+						<el-option label="启用" value="启用" />
+						<el-option label="停用" value="停用" />
 					</el-select>
 				</el-form-item>
-				<el-form-item class="filter-item filter-actions">
-					<el-button @click="handleReset">重置</el-button>
-					<el-button type="primary" native-type="submit">查询</el-button>
-				</el-form-item>
-			</el-form>
+			</template>
+		</QueryFilter>
 
+		<div class="table-card">
 			<div class="selection-toolbar">
 				<span class="selection-summary">
 					已选择
@@ -70,6 +55,7 @@
 				@select="handleSelect"
 				@select-all="handleSelectAll"
 			>
+				<!-- row-key 配合 reserve-selection 识别跨页记录，页面另用 selectedIds 保存全量选中项 -->
 				<el-table-column type="selection" width="50" :reserve-selection="true" />
 				<el-table-column prop="id" label="序号" width="80" align="center" />
 				<el-table-column prop="name" label="用户名" min-width="140" />
@@ -88,9 +74,8 @@
 			<ElPaginationPro
 				v-model:current-page="pagination.currentPage"
 				v-model:page-size="pagination.pageSize"
-				:total="total"
-				:default-page-size="15"
-				align="right"
+				:total="filteredList.length"
+				:with-top-spacing="false"
 			/>
 		</div>
 	</div>
@@ -99,8 +84,6 @@
 <script setup lang="ts">
 import type { TableInstance } from "element-plus";
 import {
-	roleOptions,
-	statusOptions,
 	tableUserList,
 	type TableUser,
 	type UserRole,
@@ -131,28 +114,32 @@ const filterForm = reactive<FilterForm>({
 	status: ""
 });
 
-// 查询按钮提交后才更新此状态，避免输入过程直接影响表格数据
+// 表单值只在查询时同步到已生效条件，避免输入过程直接影响表格数据
 const appliedFilter = reactive<FilterForm>({
 	keyword: "",
 	role: "",
 	status: ""
 });
 
+// 页码和每页条数由 ElPaginationPro 双向更新
 const pagination = reactive({
 	currentPage: 1,
 	pageSize: 15
 });
 
+// 通过表格实例同步当前页勾选状态，并在清空时同步内部跨页选择
 const tableRef = useTemplateRef<TableInstance>("tableRef");
 
-// 使用稳定 id 保存跨页选中记录，避免分页或筛选后数组索引变化导致选中错位
+// 使用稳定 id 保存全量跨页选择，不受分页和筛选后的数组索引变化影响
 const selectedIds = ref<Set<number>>(new Set());
+// 数量包含被筛选隐藏的记录，用于提示、跨页文案和清空按钮禁用状态
 const selectedCount = computed(() => selectedIds.value.size);
 
 const filteredList = computed(() => {
 	const keyword = appliedFilter.keyword.toLowerCase();
 
 	return tableUserList.filter((item) => {
+		// 用户名和邮箱支持忽略大小写的关键词匹配，角色和状态再组合过滤
 		const matchKeyword =
 			!keyword ||
 			item.name.toLowerCase().includes(keyword) ||
@@ -170,26 +157,17 @@ const tableData = computed(() => {
 	return filteredList.value.slice(start, start + pagination.pageSize);
 });
 
-const total = computed(() => filteredList.value.length);
-
-watch(total, (value) => {
-	// 筛选结果减少时修正超出总页数的页码，避免停留在空白页
-	const maxPage = Math.max(1, Math.ceil(value / pagination.pageSize));
-	if (pagination.currentPage > maxPage) {
-		pagination.currentPage = maxPage;
-	}
-});
-
 function handleSearch() {
 	// 关键词首尾空格只在查询时清理，不改变表单其他输入状态
 	appliedFilter.keyword = filterForm.keyword.trim();
 	appliedFilter.role = filterForm.role;
 	appliedFilter.status = filterForm.status;
+	// 新条件下从第一页开始展示
 	pagination.currentPage = 1;
 }
 
 function handleReset() {
-	// 表单值、已生效条件和页码必须同步恢复
+	// 表单值、已生效条件和页码必须同步恢复，已选择记录不受影响
 	Object.assign(filterForm, { keyword: "", role: "", status: "" });
 	Object.assign(appliedFilter, { keyword: "", role: "", status: "" });
 	pagination.currentPage = 1;
@@ -197,7 +175,7 @@ function handleReset() {
 
 function handleSelect(rows: TableUser[], row: TableUser) {
 	const nextIds = new Set(selectedIds.value);
-	// rows 是当前选中集合，包含 row 表示本次操作为选中
+	// rows 包含 row 表示本次操作为选中，否则表示取消当前行
 	if (rows.some((item) => item.id === row.id)) {
 		nextIds.add(row.id);
 	} else {
@@ -210,7 +188,7 @@ function handleSelectAll(rows: TableUser[]) {
 	const nextIds = new Set(selectedIds.value);
 	const ids = tableData.value.map((item) => item.id);
 	const selectedIdSet = new Set(rows.map((item) => item.id));
-	// reserve-selection 下 rows 包含其他页面的选中项，不能按 rows.length 判断当前页操作
+	// reserve-selection 下 rows 包含其他页面的选中项，不能按 rows.length 判断
 	const isCurrentPageSelected = ids.length > 0 && ids.every((id) => selectedIdSet.has(id));
 
 	// 表头全选只处理当前页；其他页面的选中记录继续保留
@@ -219,19 +197,19 @@ function handleSelectAll(rows: TableUser[]) {
 	} else {
 		ids.forEach((id) => nextIds.delete(id));
 	}
-
 	selectedIds.value = nextIds;
 }
 
 watch(tableData, async (rows) => {
 	await nextTick();
-	// 切换分页或筛选后按稳定 id 同步当前页勾选态，reserve-selection 保留其他页面已选项
+	// 切换分页或筛选后按稳定 id 同步当前页勾选态，其他页面已选项继续保留
 	rows.forEach((row) => {
 		tableRef.value?.toggleRowSelection(row, selectedIds.value.has(row.id));
 	});
 });
 
 function handleClearSelection() {
+	// 页面状态和表格内部状态必须同时清空，避免翻页后旧选择重新出现
 	selectedIds.value = new Set();
 	tableRef.value?.clearSelection();
 }
@@ -241,37 +219,12 @@ function handleClearSelection() {
 .table-card {
 	display: flex;
 	flex-direction: column;
+	gap: 16px;
 	min-width: 0;
 	padding: 16px;
 	background-color: var(--el-bg-color);
 	border: 1px solid var(--el-border-color-lighter);
 	border-radius: 8px;
-}
-
-.filter-form {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 12px 16px;
-	padding-bottom: 16px;
-	border-bottom: 1px solid var(--el-border-color-lighter);
-}
-
-.filter-form :deep(.el-form-item) {
-	margin-right: 0;
-	margin-bottom: 0;
-}
-
-.filter-keyword {
-	width: 220px;
-}
-
-.filter-select {
-	width: 140px;
-}
-
-.filter-actions {
-	margin-left: auto;
 }
 
 .selection-toolbar {
@@ -280,7 +233,6 @@ function handleClearSelection() {
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px 12px;
-	margin-top: 12px;
 	padding: 8px 12px;
 	font-size: 13px;
 	color: var(--el-text-color-regular);
@@ -301,37 +253,5 @@ function handleClearSelection() {
 .user-table {
 	width: 100%;
 	max-width: 100%;
-	margin-top: 16px;
-}
-
-@media (max-width: 640px) {
-	.table-card {
-		padding: 12px;
-	}
-
-	.filter-form {
-		flex-direction: column;
-		align-items: stretch;
-		gap: 12px;
-	}
-
-	.filter-form :deep(.el-form-item) {
-		width: 100%;
-	}
-
-	.filter-keyword,
-	.filter-select {
-		flex: 1;
-		width: auto;
-		min-width: 0;
-	}
-
-	.filter-actions {
-		margin-left: 0;
-	}
-
-	.filter-actions :deep(.el-form-item__content) {
-		justify-content: flex-end;
-	}
 }
 </style>
