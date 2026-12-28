@@ -61,7 +61,8 @@ definePage({
 		title: "基础表格",
 		layout: "admin",
 		auth: ["required"],
-		icon: "ri/table-line"
+		icon: "ri/table-line",
+		keepAlive: true
 	}
 });
 

@@ -49,6 +49,7 @@ export const useAppStore = defineStore(
 			keepAliveList.value = list;
 		}
 		function addKeepAlive(name: string) {
+			if (keepAliveList.value.includes(name)) return;
 			keepAliveList.value.push(name);
 		}
 		function removeKeepAlive(name: string) {

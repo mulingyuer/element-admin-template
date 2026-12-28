@@ -83,12 +83,7 @@
 
 <script setup lang="ts">
 import type { TableInstance } from "element-plus";
-import {
-	tableUserList,
-	type TableUser,
-	type UserRole,
-	type UserStatus
-} from "./data";
+import { tableUserList, type TableUser, type UserRole, type UserStatus } from "./data";
 
 definePage({
 	name: "TableSelection",
@@ -96,7 +91,8 @@ definePage({
 		title: "多选表格",
 		layout: "admin",
 		auth: ["required"],
-		icon: "ri/table-line"
+		icon: "ri/table-line",
+		keepAlive: true
 	}
 });
 

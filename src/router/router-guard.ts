@@ -1,13 +1,13 @@
 /*
  * @Author: mulingyuer
  * @Date: 2024-09-27 17:26:54
- * @LastEditTime: 2026-04-12 11:31:45
+ * @LastEditTime: 2026-12-28 15:21:51
  * @LastEditors: mulingyuer
  * @Description: 路由守卫
  * @FilePath: \element-admin-template\src\router\router-guard.ts
  * 怎么可能会有bug！！！
  */
-// import { useAppStore } from "@/stores";
+import { useAppStore } from "@/stores";
 import { NProgress } from "@/utils/nprogress";
 import type { Router } from "vue-router";
 // import { initRoutes } from "./helpers";
@@ -15,7 +15,7 @@ import type { Router } from "vue-router";
 import { RouterAuthContext, executeStrategies } from "./router-auth";
 
 export async function createRouterGuard(router: Router) {
-	// const appStore = useAppStore();
+	const appStore = useAppStore();
 
 	/** 路由守卫 */
 	router.beforeEach((to, from) => {
@@ -40,7 +40,14 @@ export async function createRouterGuard(router: Router) {
 		return true;
 	});
 
-	router.afterEach((_to, _from) => {
+	router.afterEach((to, _from, failure) => {
+		if (failure) return;
+
+		// 注册需要缓存的页面
+		if (to.meta.keepAlive === true) {
+			appStore.addKeepAlive(to.fullPath);
+		}
+
 		/** 进度条 */
 		NProgress.done();
 	});

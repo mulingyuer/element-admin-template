@@ -41,7 +41,8 @@ definePage({
 	name: "Test1",
 	meta: {
 		title: "测试页面1",
-		icon: "ri/flask-line"
+		icon: "ri/flask-line",
+		keepAlive: true
 	}
 });
 
