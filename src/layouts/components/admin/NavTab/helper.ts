@@ -1,7 +1,7 @@
 /*
  * @Author: mulingyuer
  * @Date: 2024-09-30 16:21:12
- * @LastEditTime: 2026-12-28 14:28:55
+ * @LastEditTime: 2026-12-28 21:25:48
  * @LastEditors: mulingyuer
  * @Description: nav tab 帮助函数
  * @FilePath: \element-admin-template\src\layouts\components\admin\NavTab\helper.ts
@@ -16,6 +16,7 @@ import RiArrowLeftDoubleLine from "~icons/ri/arrow-left-double-line";
 import RiArrowRightDoubleLine from "~icons/ri/arrow-right-double-line";
 import RiArrowLeftRightLine from "~icons/ri/arrow-left-right-line";
 import RiContractLeftRightLine from "~icons/ri/contract-left-right-line";
+import { closeNavTab } from "./actions";
 import { invalidatePageCaches } from "../Main/page-cache-lifecycle";
 
 export interface NavTabToolsItem {
@@ -109,24 +110,6 @@ export function updateNavTabToolsList(fullPath: string, affix?: boolean) {
 	}
 }
 
-/** 等待关闭操作提交后，失效实际移除标签的页面缓存。 */
-export async function runNavTabAction(action: () => Promise<boolean>) {
-	// helper 可由多个组件直接调用，使用 Store 前完成懒初始化。
-	if (!navTabStore) navTabStore = useNavTabStore();
-
-	// action 可能保留固定标签，因此不能提前按点击目标直接删除缓存。
-	const previousFullPaths = navTabStore.navTabList.map((item) => item.fullPath);
-	const committed = await action();
-
-	// 导航失败或 Store 拒绝删除时，不清理任何缓存。
-	if (!committed) return;
-
-	const retainedFullPaths = new Set(navTabStore.navTabList.map((item) => item.fullPath));
-	const removedFullPaths = previousFullPaths.filter((fullPath) => !retainedFullPaths.has(fullPath));
-
-	await invalidatePageCaches(removedFullPaths);
-}
-
 /** 刷新当前目标；非当前标签只失效自身缓存，不影响当前页面。 */
 export async function refreshNavTab(fullPath: string) {
 	if (!appStore) appStore = useAppStore();
@@ -163,19 +146,19 @@ export async function navTabCommand(command: string, fullPath: string) {
 			await refreshNavTab(fullPath);
 			break;
 		case "closeCurrent":
-			await runNavTabAction(() => navTabStore.removeNavTab(fullPath));
+			await closeNavTab("one", fullPath);
 			break;
 		case "closeLeft":
-			await runNavTabAction(() => navTabStore.removeLeftNavTab(fullPath));
+			await closeNavTab("left", fullPath);
 			break;
 		case "closeRight":
-			await runNavTabAction(() => navTabStore.removeRightNavTab(fullPath));
+			await closeNavTab("right", fullPath);
 			break;
 		case "closeOther":
-			await runNavTabAction(() => navTabStore.removeOtherNavTab(fullPath));
+			await closeNavTab("other", fullPath);
 			break;
 		case "closeAll":
-			await runNavTabAction(() => navTabStore.removeAllNavTab());
+			await closeNavTab("all", fullPath);
 			break;
 		default:
 			ElMessage.warning("未知指令");

@@ -1,7 +1,7 @@
 <!--
  * @Author: mulingyuer
  * @Date: 2024-09-30 10:23:21
- * @LastEditTime: 2026-04-12 20:21:29
+ * @LastEditTime: 2026-12-28 21:25:48
  * @LastEditors: mulingyuer
  * @Description: 导航tab
  * @FilePath: \element-admin-template\src\layouts\components\admin\NavTab\index.vue
@@ -50,7 +50,8 @@ import NavTabContextmenu from "./NavTabContextmenu.vue";
 import type { TabPaneName } from "element-plus";
 import { useAppStore, useNavTabStore } from "@/stores";
 import type { RouteRecordRaw } from "vue-router";
-import { updateNavTabToolsList, runNavTabAction } from "./helper";
+import { updateNavTabToolsList } from "./helper";
+import { closeNavTab } from "./actions";
 import { getIconComponent } from "@/utils/icon-registry";
 
 const route = useRoute();
@@ -88,7 +89,7 @@ function onTabChange(fullPath: TabPaneName) {
 
 /** 关闭tab */
 async function onCloseNavTab(fullPath: string) {
-	await runNavTabAction(() => navTabStore.removeNavTab(fullPath));
+	await closeNavTab("one", fullPath);
 }
 
 /** 右键菜单 */
