@@ -50,7 +50,7 @@ import NavTabContextmenu from "./NavTabContextmenu.vue";
 import type { TabPaneName } from "element-plus";
 import { useAppStore, useNavTabStore } from "@/stores";
 import type { RouteRecordRaw } from "vue-router";
-import { updateNavTabToolsList } from "./helper";
+import { updateNavTabToolsList, runNavTabAction } from "./helper";
 import { getIconComponent } from "@/utils/icon-registry";
 
 const route = useRoute();
@@ -88,7 +88,8 @@ function onTabChange(fullPath: TabPaneName) {
 
 /** 关闭tab */
 function onCloseNavTab(fullPath: string) {
-	navTabStore.removeNavTab(fullPath);
+	// 关闭失败或保留固定标签时，不会误删包装定义。
+	runNavTabAction(() => navTabStore.removeNavTab(fullPath));
 }
 
 /** 右键菜单 */

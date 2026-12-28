@@ -1,10 +1,10 @@
 /*
  * @Author: mulingyuer
  * @Date: 2024-09-30 16:21:12
- * @LastEditTime: 2025-12-17 14:14:57
+ * @LastEditTime: 2026-12-28 14:28:55
  * @LastEditors: mulingyuer
  * @Description: nav tab 帮助函数
- * @FilePath: \element-admin-template\src\layout\admin-layout\components\NavTab\helper.ts
+ * @FilePath: \element-admin-template\src\layouts\components\admin\NavTab\helper.ts
  * 怎么可能会有bug！！！
  */
 import type { Component } from "vue";
@@ -15,6 +15,7 @@ import RiArrowLeftDoubleLine from "~icons/ri/arrow-left-double-line";
 import RiArrowRightDoubleLine from "~icons/ri/arrow-right-double-line";
 import RiArrowLeftRightLine from "~icons/ri/arrow-left-right-line";
 import RiContractLeftRightLine from "~icons/ri/contract-left-right-line";
+import { removeComponentWrapper } from "../Main/component-wrapper-cache";
 
 export interface NavTabToolsItem {
 	icon: Component;
@@ -107,28 +108,46 @@ export function updateNavTabToolsList(fullPath: string, affix?: boolean) {
 	}
 }
 
+/** 执行标签关闭操作，并清理操作后已经移除标签的包装组件。 */
+export function runNavTabAction(action: () => void) {
+	// helper 可由多个组件直接调用，使用 Store 前完成懒初始化。
+	if (!navTabStore) navTabStore = useNavTabStore();
+
+	// action 可能保留固定标签，因此不能提前按点击目标直接删除缓存。
+	const previousFullPaths = navTabStore.navTabList.map((item) => item.fullPath);
+	action();
+
+	const retainedFullPaths = new Set(navTabStore.navTabList.map((item) => item.fullPath));
+	previousFullPaths.forEach((fullPath) => {
+		if (!retainedFullPaths.has(fullPath)) removeComponentWrapper(fullPath);
+	});
+}
+
 /** 指令触发 */
 export function navTabCommand(command: string, fullPath: string) {
 	if (!appStore) appStore = useAppStore();
 
 	switch (command) {
 		case "refresh":
+			// 右键菜单刷新目标可能不是当前路由，删除传入 fullPath 对应定义。
+			removeComponentWrapper(fullPath);
 			appStore.setReloadFlag();
 			break;
 		case "closeCurrent":
-			navTabStore.removeNavTab(fullPath);
+			// 保持 Store 的原有关闭与路由切换规则，包装缓存只在操作后清理。
+			runNavTabAction(() => navTabStore.removeNavTab(fullPath));
 			break;
 		case "closeLeft":
-			navTabStore.removeLeftNavTab(fullPath);
+			runNavTabAction(() => navTabStore.removeLeftNavTab(fullPath));
 			break;
 		case "closeRight":
-			navTabStore.removeRightNavTab(fullPath);
+			runNavTabAction(() => navTabStore.removeRightNavTab(fullPath));
 			break;
 		case "closeOther":
-			navTabStore.removeOtherNavTab(fullPath);
+			runNavTabAction(() => navTabStore.removeOtherNavTab(fullPath));
 			break;
 		case "closeAll":
-			navTabStore.removeAllNavTab();
+			runNavTabAction(() => navTabStore.removeAllNavTab());
 			break;
 		default:
 			ElMessage.warning("未知指令");

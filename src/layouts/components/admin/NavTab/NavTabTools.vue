@@ -1,10 +1,10 @@
 <!--
  * @Author: mulingyuer
  * @Date: 2024-09-30 11:41:22
- * @LastEditTime: 2025-12-17 14:17:08
+ * @LastEditTime: 2026-12-28 14:32:37
  * @LastEditors: mulingyuer
  * @Description: nav tab 工具栏
- * @FilePath: \element-admin-template\src\layout\admin-layout\components\NavTab\NavTabTools.vue
+ * @FilePath: \element-admin-template\src\layouts\components\admin\NavTab\NavTabTools.vue
  * 怎么可能会有bug！！！
 -->
 <template>
@@ -47,6 +47,7 @@
 <script setup lang="ts">
 import { useAppStore } from "@/stores";
 import { navTabCommand, navTabToolsList, updateNavTabToolsList } from "./helper";
+import { removeComponentWrapper } from "../Main/component-wrapper-cache";
 
 const route = useRoute();
 const appStore = useAppStore();
@@ -54,9 +55,14 @@ const appStore = useAppStore();
 /** 刷新页面 */
 const loading = ref(false);
 function onRefresh() {
+	// 防止动画期间重复触发刷新。
 	if (loading.value) return;
 	loading.value = true;
+
+	// 必须先删除旧包装定义，再通过 reloadFlag 触发重新挂载。
+	removeComponentWrapper(route.fullPath);
 	appStore.setReloadFlag();
+
 	setTimeout(() => {
 		loading.value = false;
 	}, 1000);
