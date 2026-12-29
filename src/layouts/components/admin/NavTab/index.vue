@@ -50,7 +50,6 @@ import NavTabContextmenu from "./NavTabContextmenu.vue";
 import type { TabPaneName } from "element-plus";
 import { useAppStore, useNavTabStore } from "@/stores";
 import type { RouteRecordRaw } from "vue-router";
-import { updateNavTabToolsList } from "./helper";
 import { closeNavTab } from "./actions";
 import { getIconComponent } from "@/utils/icon-registry";
 
@@ -94,9 +93,7 @@ async function onCloseNavTab(fullPath: string) {
 
 /** 右键菜单 */
 function onNavTabContextmenu(event: MouseEvent, item: AdminApp.NavTabData) {
-	// 更新右键菜单列表
-	updateNavTabToolsList(item.fullPath, item.affix);
-	// 更新当前右键菜单的fullPath
+	// 先更新目标 fullPath 再展示，右键菜单自己根据 fullPath 派生菜单项。
 	navTabContextmenuFullPath.value = item.fullPath;
 	// 计算菜单位置
 	navTabContextmenuLeft.value = event.clientX;

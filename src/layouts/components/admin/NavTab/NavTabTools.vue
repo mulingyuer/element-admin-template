@@ -14,12 +14,7 @@
 				<i-ri-refresh-line />
 			</el-icon>
 		</div>
-		<el-dropdown
-			class="nav-tab-tools-more-dropdown"
-			trigger="click"
-			@command="onCommand"
-			@visible-change="onVisibleChange"
-		>
+		<el-dropdown class="nav-tab-tools-more-dropdown" trigger="click" @command="onCommand">
 			<div class="nav-tab-tools-more">
 				<el-icon size="18">
 					<i-ri-more-line />
@@ -45,9 +40,18 @@
 </template>
 
 <script setup lang="ts">
-import { navTabCommand, navTabToolsList, refreshNavTab, updateNavTabToolsList } from "./helper";
+import { storeToRefs } from "pinia";
+import { useNavTabStore } from "@/stores";
+import { getNavTabTools, navTabCommand, refreshNavTab } from "./helper";
 
 const route = useRoute();
+const navTabStore = useNavTabStore();
+const { navTabList } = storeToRefs(navTabStore);
+
+// 工具栏始终针对当前路由计算；订阅标签列表后，列表变化会自动更新禁用状态。
+const navTabToolsList = computed(() =>
+	getNavTabTools(navTabList.value, route.fullPath, route.fullPath)
+);
 
 /** 防止刷新期间重复创建页面实例 */
 const loading = ref(false);
@@ -68,12 +72,6 @@ async function onRefresh() {
 /** 指令触发 */
 async function onCommand(command: string) {
 	await navTabCommand(command, route.fullPath);
-}
-/** 菜单显示 */
-function onVisibleChange(show: boolean) {
-	if (!show) return;
-	// 更新菜单列表
-	updateNavTabToolsList(route.fullPath, route.meta.affix);
 }
 </script>
 

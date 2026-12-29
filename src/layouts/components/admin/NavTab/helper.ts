@@ -9,111 +9,82 @@
  */
 import type { Component } from "vue";
 import router from "@/router";
-import { useNavTabStore, useAppStore } from "@/stores";
+import { useAppStore } from "@/stores";
 import RiRefreshLine from "~icons/ri/refresh-line";
 import RiCloseLine from "~icons/ri/close-line";
 import RiArrowLeftDoubleLine from "~icons/ri/arrow-left-double-line";
 import RiArrowRightDoubleLine from "~icons/ri/arrow-right-double-line";
 import RiArrowLeftRightLine from "~icons/ri/arrow-left-right-line";
 import RiContractLeftRightLine from "~icons/ri/contract-left-right-line";
+import { closeNavTabs } from "@/stores/modules/nav-tab/policy";
+import type { NavTabCloseType } from "@/stores/modules/nav-tab/policy";
 import { closeNavTab } from "./actions";
 import { invalidatePageCaches } from "../Main/page-cache-lifecycle";
+
+/** navTab工具指令 */
+type NavTabToolKey =
+	| "refresh"
+	| "closeCurrent"
+	| "closeLeft"
+	| "closeRight"
+	| "closeOther"
+	| "closeAll";
 
 export interface NavTabToolsItem {
 	icon: Component;
 	label: string;
-	key: string;
-	show: boolean;
+	key: NavTabToolKey;
 	disabled: boolean;
 }
 
-let navTabStore: ReturnType<typeof useNavTabStore>;
-let appStore: ReturnType<typeof useAppStore>;
+/** navTab工具静态配置，只保存图标和文案，不存菜单禁用状态 */
+const NAV_TAB_TOOLS: ReadonlyArray<Omit<NavTabToolsItem, "disabled">> = [
+	{ icon: markRaw(RiRefreshLine), label: "刷新页面", key: "refresh" },
+	{ icon: markRaw(RiCloseLine), label: "关闭当前", key: "closeCurrent" },
+	{ icon: markRaw(RiArrowLeftDoubleLine), label: "关闭左侧", key: "closeLeft" },
+	{ icon: markRaw(RiArrowRightDoubleLine), label: "关闭右侧", key: "closeRight" },
+	{ icon: markRaw(RiArrowLeftRightLine), label: "关闭其他", key: "closeOther" },
+	{ icon: markRaw(RiContractLeftRightLine), label: "关闭所有", key: "closeAll" }
+];
 
-/** nav tab 工具栏列表 */
-export const navTabToolsList = ref<Array<NavTabToolsItem>>([
-	{
-		icon: markRaw(RiRefreshLine),
-		label: "刷新页面",
-		key: "refresh",
-		show: true,
-		disabled: false
-	},
-	{
-		icon: markRaw(RiCloseLine),
-		label: "关闭当前",
-		key: "closeCurrent",
-		show: true,
-		disabled: false
-	},
-	{
-		icon: markRaw(RiArrowLeftDoubleLine),
-		label: "关闭左侧",
-		key: "closeLeft",
-		show: true,
-		disabled: false
-	},
-	{
-		icon: markRaw(RiArrowRightDoubleLine),
-		label: "关闭右侧",
-		key: "closeRight",
-		show: true,
-		disabled: false
-	},
-	{
-		icon: markRaw(RiArrowLeftRightLine),
-		label: "关闭其他",
-		key: "closeOther",
-		show: true,
-		disabled: false
-	},
-	{
-		icon: markRaw(RiContractLeftRightLine),
-		label: "关闭所有",
-		key: "closeAll",
-		show: true,
-		disabled: false
-	}
-]);
-
-/** 根据传入的fullPath和affix来更新工具栏列表禁用状态 */
-export function updateNavTabToolsList(fullPath: string, affix?: boolean) {
-	if (!navTabStore) navTabStore = useNavTabStore();
-
-	// 每次先重置状态
-	navTabToolsList.value.forEach((item) => {
-		item.disabled = false;
-	});
-
-	// 更新菜单列表状态
-	const findIndex = navTabStore.navTabList.findIndex((item) => item.fullPath === fullPath);
-
-	// 如果当前路由固定标签，则禁用关闭
-	if (affix) {
-		navTabToolsList.value[1]!.disabled = true;
+/** 计算工具菜单的禁用状态，复用 closeNavTabs 结果保证菜单与可执行策略一致 */
+export function getNavTabTools(
+	tabs: AdminApp.NavTabData[],
+	targetFullPath: string,
+	activeFullPath: string
+): NavTabToolsItem[] {
+	// 目标已被其他操作移除时，只保留刷新页面可用。
+	if (!tabs.some((item) => item.fullPath === targetFullPath)) {
+		return NAV_TAB_TOOLS.map((item) => ({ ...item, disabled: item.key !== "refresh" }));
 	}
 
-	// 如果已经是第一个了，禁用左侧关闭
-	if (findIndex === 0) {
-		navTabToolsList.value[2]!.disabled = true;
-	}
+	// 提前算好五种关闭结果，避免在菜单项循环里重复写策略拼装。
+	const input = { tabs, targetFullPath, activeFullPath };
+	const closeTypeMap = {
+		closeCurrent: "one",
+		closeLeft: "left",
+		closeRight: "right",
+		closeOther: "other",
+		closeAll: "all"
+	} as const;
+	const closeDisabledMap: Record<NavTabCloseType, boolean> = {
+		one: closeNavTabs({ ...input, type: "one" }).status !== "ready",
+		left: closeNavTabs({ ...input, type: "left" }).status !== "ready",
+		right: closeNavTabs({ ...input, type: "right" }).status !== "ready",
+		other: closeNavTabs({ ...input, type: "other" }).status !== "ready",
+		all: closeNavTabs({ ...input, type: "all" }).status !== "ready"
+	};
 
-	// 如果已经是最后一个了，禁用右侧关闭
-	if (findIndex === navTabStore.navTabList.length - 1) {
-		navTabToolsList.value[3]!.disabled = true;
-	}
-
-	// 如果只有一个标签，禁用其他关闭和全部关闭
-	if (navTabStore.navTabList.length < 2) {
-		navTabToolsList.value[4]!.disabled = true;
-		navTabToolsList.value[5]!.disabled = true;
-	}
+	// 禁用状态每次返回新对象，按 key 关联，与数组下标无关。
+	return NAV_TAB_TOOLS.map((item) => ({
+		...item,
+		disabled: item.key === "refresh" ? false : closeDisabledMap[closeTypeMap[item.key]]
+	}));
 }
 
 /** 刷新当前目标；非当前标签只失效自身缓存，不影响当前页面。 */
 export async function refreshNavTab(fullPath: string) {
-	if (!appStore) appStore = useAppStore();
-
+	const appStore = useAppStore();
 	const isCurrent = router.currentRoute.value.fullPath === fullPath;
 
 	// 非当前标签不会切换 reloadFlag，也不会注册缓存。
@@ -139,8 +110,6 @@ export async function refreshNavTab(fullPath: string) {
 
 /** 指令触发 */
 export async function navTabCommand(command: string, fullPath: string) {
-	if (!appStore) appStore = useAppStore();
-
 	switch (command) {
 		case "refresh":
 			await refreshNavTab(fullPath);
