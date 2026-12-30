@@ -127,6 +127,15 @@ function getAffixRoutes(routes: RouteRecordRaw[]) {
 
 /** 初始化 */
 function init() {
+	// 剔除持久化中已失效或仅匹配重定向路由的旧标签（例如历史遗留的 "/" 别名标签）
+	const validTabs = navTabStore.navTabList.filter((item) => {
+		const matched = router.resolve(item.fullPath).matched;
+		return matched.length > 0 && matched.every((record) => !record.redirect);
+	});
+	if (validTabs.length !== navTabStore.navTabList.length) {
+		navTabStore.setNavTabList(validTabs);
+	}
+
 	// 获取所有路由列表，筛选出affix路由并添加到store中
 	if (navTabStore.navTabList.length === 0) {
 		const routes = router.getRoutes();

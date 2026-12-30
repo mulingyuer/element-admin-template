@@ -33,7 +33,6 @@
 <script setup lang="ts">
 definePage({
 	name: "Dashboard",
-	alias: ["/"],
 	meta: {
 		layout: "admin",
 		auth: ["required"],
