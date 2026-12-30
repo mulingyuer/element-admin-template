@@ -79,9 +79,8 @@ src/
 │   └── images/   # 图片资源
 ├── components/   # 全局公共组件
 ├── composables/  # 组合式函数（useAuth、useModal、useSWR 等）
-├── config/       # 应用配置（侧边栏菜单 menus.ts）
 ├── layouts/      # 布局组件（admin / blank / default）
-│   └── components/admin/  # Admin 布局子组件（Aside、Header、Main、NavTab）
+│   └── components/admin/  # Admin 布局子组件（Aside、Header、Main、NavTab、Menu/menus.ts）
 ├── pages/        # 页面视图（文件路由，自动生成路由）
 ├── plugins/      # 插件配置（Element Plus 默认值定制）
 ├── request/      # Axios 请求封装（拦截器、错误处理、响应转换）
@@ -159,9 +158,11 @@ pnpm analyze      # 构建产物分析
 
 项目使用 `vue-router/vite` 插件实现基于文件的路由，页面文件放在 `src/pages/` 目录下即可自动注册路由。
 
-路由配置**不会自动生成侧边栏菜单**。新增页面后必须手动在 `src/config/menus.ts` 中添加菜单项，否则该页面不会出现在侧边栏中。
+路由配置**不会自动生成侧边栏菜单**。新增页面后必须手动在 `src/layouts/components/admin/Aside/Menu/menus.ts` 中添加菜单项，否则该页面不会出现在侧边栏中。
 
 `meta.title` 和 `meta.icon` 仍用于面包屑和导航标签显示。
+
+> 布局插件配置为 `inheritDefaultLayout: false`，只有显式声明 `meta.layout: "admin"` 的页面才会套用 Admin 布局。每个页面（包括二级页面）都需要单独声明 `meta.layout` 和 `meta.auth`，不再依赖父级路由继承。
 
 ### 页面配置
 
@@ -184,14 +185,14 @@ definePage({
 
 ### 侧边栏菜单配置
 
-侧边栏菜单统一在 `src/config/menus.ts` 中手动维护，由 `Menu.vue` 直接引入。
+侧边栏菜单统一在 `src/layouts/components/admin/Aside/Menu/menus.ts` 中手动维护，由 `Menu/index.vue` 直接引入。
 
 - 数组顺序即菜单展示顺序，`children` 使用相同规则。
 - 内部页面使用真实、完整的路由路径；外部链接使用完整 `http`/`https` 地址，点击后在新标签页打开。
 - 新增页面不会自动出现在侧边栏，必须手动添加菜单项：
 
 ```ts
-// src/config/menus.ts
+// src/layouts/components/admin/Aside/Menu/menus.ts
 export const menus: AdminApp.Menu[] = [
 	{
 		path: "/dashboard",

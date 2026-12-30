@@ -15,6 +15,8 @@
 definePage({
 	name: "Test2",
 	meta: {
+		layout: "admin",
+		auth: ["required"],
 		title: "测试页面2",
 		icon: "ri/flask-line",
 		keepAlive: true

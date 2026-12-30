@@ -15,6 +15,8 @@
 import IframePageContent from "@/components/IframePageContent.vue";
 definePage({
 	meta: {
+		layout: "admin",
+		auth: ["required"],
 		title: "github",
 		icon: "ri/github-line"
 	}
