@@ -10,7 +10,7 @@
 <template>
 	<transition name="el-zoom-in-top" appear>
 		<!-- 使用 v-show 保留菜单节点，避免频繁切换时重复挂载影响过渡动画 -->
-		<ul v-show="show" class="nav-tab-contextmenu" :style="{ left: `${left}px`, top: `${top}px` }">
+		<ul ref="menuRef" v-show="show" class="nav-tab-contextmenu" :style="menuStyle">
 			<!-- 禁用项直接隐藏，只展示当前可执行的操作 -->
 			<template v-for="item in navTabToolsList" :key="item.key">
 				<li v-if="!item.disabled" class="nav-tab-contextmenu-item" @click="onclick(item)">
@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import type { CSSProperties } from "vue";
 import { storeToRefs } from "pinia";
 import { useNavTabStore } from "@/stores";
 import { getNavTabTools, navTabCommand } from "./helper";
@@ -56,8 +57,52 @@ const navTabToolsList = computed(() =>
 	getNavTabTools(navTabList.value, props.fullPath, route.fullPath)
 );
 
+const menuRef = ref<HTMLUListElement>();
+const menuLeft = ref(props.left);
+const menuTop = ref(props.top);
+const positionReady = ref(false);
+const menuStyle = computed<CSSProperties>(() => ({
+	left: `${menuLeft.value}px`,
+	top: `${menuTop.value}px`,
+	visibility: positionReady.value ? "visible" : "hidden"
+}));
+
+/** 根据鼠标坐标和菜单实测尺寸校准位置，避免超出视口边界 */
+async function updatePosition() {
+	positionReady.value = false;
+	await nextTick();
+	const menuEl = menuRef.value;
+	if (!show.value || !menuEl) return;
+
+	const margin = 8;
+	const menuWidth = menuEl.offsetWidth;
+	const menuHeight = menuEl.offsetHeight;
+	const viewportWidth = document.documentElement.clientWidth;
+	const viewportHeight = document.documentElement.clientHeight;
+	const x = props.left;
+	const y = props.top;
+
+	const maxLeft = Math.max(margin, viewportWidth - menuWidth - margin);
+	const maxTop = Math.max(margin, viewportHeight - menuHeight - margin);
+	const preferredLeft = x + menuWidth + margin > viewportWidth ? x - menuWidth : x;
+	const preferredTop = y + menuHeight + margin > viewportHeight ? y - menuHeight : y;
+
+	menuLeft.value = Math.min(Math.max(preferredLeft, margin), maxLeft);
+	menuTop.value = Math.min(Math.max(preferredTop, margin), maxTop);
+	positionReady.value = true;
+}
+
+// 打开菜单或左/上坐标变化时重新校准，兼容菜单已显示时再次右键其他标签
+watch(() => [show.value, props.left, props.top], updatePosition, { immediate: true });
+
 // 点击页面其他位置时隐藏菜单；点击菜单项冒泡到 document 后也会走到这里关闭菜单
 useEventListener(document, "click", () => {
+	if (!show.value) return;
+	show.value = false;
+});
+
+// 窗口尺寸变化后原锚点可能失效，直接关闭菜单
+useEventListener(window, "resize", () => {
 	if (!show.value) return;
 	show.value = false;
 });
