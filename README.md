@@ -176,7 +176,7 @@ definePage({
 		auth: ["required"], // 认证策略：public / guest / required（默认 required）
 		title: "仪表盘", // 页面标题（用于面包屑和标签页）
 		icon: "ri/dashboard-3-line", // 图标（用于面包屑和标签页）
-		affix: true // 是否固定在标签页
+		affix: true // 是否固定在标签页（仅支持无动态参数的静态路由）
 	}
 });
 </script>
