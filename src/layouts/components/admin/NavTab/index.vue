@@ -49,7 +49,6 @@ import NavTabTools from "./NavTabTools.vue";
 import NavTabContextmenu from "./NavTabContextmenu.vue";
 import type { TabPaneName } from "element-plus";
 import { useAppStore, useNavTabStore } from "@/stores";
-import type { RouteRecordRaw } from "vue-router";
 import { closeNavTab } from "./actions";
 import { getIconComponent } from "@/utils/icon-registry";
 
@@ -102,48 +101,43 @@ function onNavTabContextmenu(event: MouseEvent, item: AdminApp.NavTabData) {
 	showNavTabContextmenu.value = true;
 }
 
-/** 从路由记录中筛选出affix路由 */
-function getAffixRoutes(routes: RouteRecordRaw[]) {
+/** 获取静态固定标签（跳过动态参数、别名、重定向，仅支持静态无参数路由） */
+function getAffixRoutes() {
 	const list: AdminApp.NavTabData[] = [];
 	const seen = new Set<string>();
 
-	routes.forEach((route) => {
-		if (route.meta?.affix) {
-			const name = route?.name as string;
-			if (name && seen.has(name)) return;
-			if (name) seen.add(name);
-			list.push({
-				fullPath: route.path,
-				name,
-				title: route.meta?.title,
-				icon: route.meta?.icon,
-				affix: route.meta?.affix
-			});
-		}
+	router.getRoutes().forEach((route) => {
+		if (!route.meta?.affix || route.redirect || route.aliasOf) return;
+		if (route.path.includes(":")) return;
+
+		const resolved = router.resolve({ path: route.path });
+		const title = resolved.meta.title;
+		if (!title || seen.has(resolved.fullPath)) return;
+		seen.add(resolved.fullPath);
+
+		list.push({
+			fullPath: resolved.fullPath,
+			name: route.name != null ? String(route.name) : undefined,
+			title,
+			icon: resolved.meta.icon,
+			affix: true
+		});
 	});
 
 	return list;
 }
 
-/** 初始化 */
+/** 初始化：固定标签每次同步最新配置并排在前面，普通标签沿用有效缓存 */
 function init() {
-	// 剔除持久化中已失效或仅匹配重定向路由的旧标签（例如历史遗留的 "/" 别名标签）
-	const validTabs = navTabStore.navTabList.filter((item) => {
+	const affixRoutes = getAffixRoutes();
+	const affixPaths = new Set(affixRoutes.map((item) => item.fullPath));
+	const normalTabs = navTabStore.navTabList.filter((item) => {
+		if (item.affix || affixPaths.has(item.fullPath)) return false;
 		const matched = router.resolve(item.fullPath).matched;
 		return matched.length > 0 && matched.every((record) => !record.redirect);
 	});
-	if (validTabs.length !== navTabStore.navTabList.length) {
-		navTabStore.setNavTabList(validTabs);
-	}
 
-	// 获取所有路由列表，筛选出affix路由并添加到store中
-	if (navTabStore.navTabList.length === 0) {
-		const routes = router.getRoutes();
-		const affixRoutes = getAffixRoutes(routes);
-		affixRoutes.forEach((item) => {
-			navTabStore.addNavTab(item);
-		});
-	}
+	navTabStore.setNavTabList([...affixRoutes, ...normalTabs]);
 }
 
 /** 将当前路由添加到navTabList中 */
