@@ -1,24 +1,26 @@
 <!--
  * @Author: mulingyuer
  * @Date: 2024-09-30 16:20:24
- * @LastEditTime: 2026-12-29 15:24:34
+ * @LastEditTime: 2027-01-02 16:03:19
  * @LastEditors: mulingyuer
  * @Description: nav tab 右键菜单
  * @FilePath: \element-admin-template\src\components\layout\admin\nav-tab\NavTabContextMenu.vue
  * 怎么可能会有bug！！！
 -->
 <template>
-	<transition name="el-zoom-in-top" appear>
-		<!-- 使用 v-show 保留菜单节点，避免频繁切换时重复挂载影响过渡动画 -->
-		<ul ref="menuRef" v-show="show" class="nav-tab-contextmenu" :style="menuStyle">
-			<!-- 禁用项直接隐藏，只展示当前可执行的操作 -->
-			<template v-for="item in navTabToolsList" :key="item.key">
-				<li v-if="!item.disabled" class="nav-tab-contextmenu-item" @click="onclick(item)">
-					{{ item.label }}
-				</li>
-			</template>
-		</ul>
-	</transition>
+	<Teleport to="body">
+		<transition name="el-zoom-in-top" appear>
+			<!-- 使用 v-show 保留菜单节点，避免频繁切换时重复挂载影响过渡动画 -->
+			<ul ref="menuRef" v-show="show" class="nav-tab-contextmenu" :style="menuStyle">
+				<!-- 禁用项直接隐藏，只展示当前可执行的操作 -->
+				<template v-for="item in navTabToolsList" :key="item.key">
+					<li v-if="!item.disabled" class="nav-tab-contextmenu-item" @click="onclick(item)">
+						{{ item.label }}
+					</li>
+				</template>
+			</ul>
+		</transition>
+	</Teleport>
 </template>
 
 <script setup lang="ts">
@@ -118,10 +120,12 @@ async function onclick(item: NavTabToolsItem) {
 	position: fixed;
 	width: 90px;
 	padding: 5px;
+	margin: 0;
 	background-color: var(--el-bg-color-overlay);
 	border-radius: 4px;
 	box-shadow: var(--el-box-shadow-light);
-	z-index: 2;
+	z-index: calc(var(--el-index-popper) + 1);
+	user-select: none;
 	list-style: none;
 	font-size: 13px;
 	font-weight: normal;
