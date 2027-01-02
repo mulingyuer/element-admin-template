@@ -19,7 +19,7 @@ import RiContractLeftRightLine from "~icons/ri/contract-left-right-line";
 import { closeNavTabs } from "@/stores/modules/nav-tab/policy";
 import type { NavTabCloseType } from "@/stores/modules/nav-tab/policy";
 import { closeNavTab } from "./actions";
-import { invalidatePageCaches } from "../Main/page-cache-lifecycle";
+import { invalidatePageCaches } from "../../../../components/layout/admin/Main/page-cache-lifecycle";
 
 /** navTab工具指令 */
 type NavTabToolKey =

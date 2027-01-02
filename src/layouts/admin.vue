@@ -1,10 +1,10 @@
 <!--
  * @Author: mulingyuer
  * @Date: 2026-04-11 16:54:15
- * @LastEditTime: 2026-04-11 16:55:26
+ * @LastEditTime: 2027-01-01 17:46:02
  * @LastEditors: mulingyuer
  * @Description: admin布局
- * @FilePath: \element-admin-template\src\layout\admin.vue
+ * @FilePath: \element-admin-template\src\layouts\admin.vue
  * 怎么可能会有bug！！！
 -->
 <template>
@@ -19,10 +19,10 @@
 </template>
 
 <script setup lang="ts">
-import Aside from "./components/admin/Aside/index.vue";
-import Header from "./components/admin/Header/index.vue";
-import Main from "./components/admin/Main/index.vue";
-import NavTab from "./components/admin/NavTab/index.vue";
+import Aside from "@/components/layout/admin/Aside/index.vue";
+import Header from "@/components/layout/admin/Header/index.vue";
+import Main from "@/components/layout/admin/Main/index.vue";
+import NavTab from "@/components/layout/admin/NavTab/index.vue";
 </script>
 
 <style lang="scss" scoped>

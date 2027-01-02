@@ -48,12 +48,6 @@ export default defineConfig(({ mode }) => {
 				routesFolder: "src/pages",
 				exclude: ["**/components/*.vue", "**/components/**/*.vue", "**/_*/**", "**/_*"],
 				dts: "types/typed-router.d.ts"
-				// extendRoute: (route) => {
-				// 	// 如果路由是透传路由，则设置 layout 为 false，阻止默认布局的添加
-				// 	if (route.isPassThrough) {
-				// 		route.meta = { ...route.meta, layout: false };
-				// 	}
-				// }
 			}),
 			vue(),
 			Layouts({

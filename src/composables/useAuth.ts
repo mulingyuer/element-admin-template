@@ -9,7 +9,7 @@
  */
 import { useUserStore, useNavTabStore } from "@/stores";
 import type { LoginResult } from "@/api/auth";
-import { clearPageCaches } from "@/layouts/components/admin/Main/page-cache-lifecycle";
+import { clearPageCaches } from "@/components/layout/admin/Main/page-cache-lifecycle";
 
 export function useAuth() {
 	const userStore = useUserStore();

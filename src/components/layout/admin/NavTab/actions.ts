@@ -12,7 +12,7 @@ import { NavigationFailureType, isNavigationFailure } from "vue-router";
 import { useNavTabStore } from "@/stores";
 import { closeNavTabs } from "@/stores/modules/nav-tab/policy";
 import type { NavTabCloseType } from "@/stores/modules/nav-tab/policy";
-import { invalidatePageCaches } from "../Main/page-cache-lifecycle";
+import { invalidatePageCaches } from "../../../../components/layout/admin/Main/page-cache-lifecycle";
 
 /** 执行标签关闭，导航确认后再提交状态和清理缓存。 */
 export async function closeNavTab(type: NavTabCloseType, targetFullPath: string): Promise<boolean> {
