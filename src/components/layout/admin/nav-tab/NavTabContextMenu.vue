@@ -109,6 +109,13 @@ useEventListener(window, "resize", () => {
 	show.value = false;
 });
 
+// 点击 iframe 内容时 click 只会派发到 iframe 自己的 document，不会冒泡到父级；
+// 但焦点会从父窗口移入 iframe 并触发 window 的 blur，借此关闭菜单
+useEventListener(window, "blur", () => {
+	if (!show.value) return;
+	show.value = false;
+});
+
 /** 执行被右键标签对应的菜单指令 */
 async function onclick(item: NavTabToolsItem) {
 	await navTabCommand(item.key, props.fullPath);
