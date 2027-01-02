@@ -19,10 +19,10 @@
 </template>
 
 <script setup lang="ts">
-import Aside from "@/components/layout/admin/Aside/index.vue";
-import Header from "@/components/layout/admin/Header/index.vue";
-import Main from "@/components/layout/admin/Main/index.vue";
-import NavTab from "@/components/layout/admin/NavTab/index.vue";
+import Aside from "@/components/layout/admin/aside/index.vue";
+import Header from "@/components/layout/admin/header/index.vue";
+import Main from "@/components/layout/admin/main/index.vue";
+import NavTab from "@/components/layout/admin/nav-tab/index.vue";
 </script>
 
 <style lang="scss" scoped>

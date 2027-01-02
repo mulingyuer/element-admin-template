@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { tableUserList, type TableUser, type UserRole, type UserStatus } from "./data";
+import { tableUserList, type TableUser, type UserRole, type UserStatus } from "./_data";
 
 definePage({
 	name: "TableBasic",

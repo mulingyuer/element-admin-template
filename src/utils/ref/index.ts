@@ -7,5 +7,5 @@
  * @FilePath: \element-admin-template\src\utils\ref\index.ts
  * 怎么可能会有bug！！！
  */
-export * from "./resettableRef";
-export * from "./memoryRef";
+export * from "./resettable-ref";
+export * from "./memory-ref";

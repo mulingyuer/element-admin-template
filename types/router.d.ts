@@ -7,7 +7,7 @@
  * @FilePath: \element-admin-template\types\router.d.ts
  * 怎么可能会有bug！！！
  */
-import type { AuthType } from "@/router/router-auth";
+import type { AuthType } from "@/router/auth";
 import type { IconKey } from "@/utils/icon-registry";
 
 /** 布局名称，对应 src/layouts/ 下的 .vue 文件名 */

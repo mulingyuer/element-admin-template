@@ -1,7 +1,7 @@
 import { createRouter } from "vue-router";
-import { createRouterGuard } from "./router-guard";
+import { createRouterGuard } from "./guards";
 import type { App } from "vue";
-import { createRouterHistory } from "./router-helpers";
+import { createRouterHistory } from "./helpers";
 import { routes } from "./routes";
 
 const router = createRouter({

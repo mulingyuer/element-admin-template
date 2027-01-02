@@ -10,7 +10,7 @@
 import { useLocalStorage } from "@vueuse/core";
 import type { CacheItem, GetCacheOptions, SetCacheOptions } from "./types";
 export type * from "./types";
-import { joinPrefixKey } from "@/utils/tools";
+import { joinPrefixKey } from "@/utils/common";
 
 // 内存缓存
 const memoryCache = new Map<string, CacheItem>();

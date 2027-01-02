@@ -14,10 +14,10 @@
 			<h2 class="custom-icon-title">自定义svg图标</h2>
 			<el-space :size="20" class="custom-icon-list">
 				<el-icon size="36">
-					<i-custom-brand-158_吃瓜 />
+					<i-custom-brand-watermelon />
 				</el-icon>
 				<el-icon size="36">
-					<i-custom-brand-158_调皮 />
+					<i-custom-brand-naughty />
 				</el-icon>
 				<el-icon size="36">
 					<i-custom-ui-aly />

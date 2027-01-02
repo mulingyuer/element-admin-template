@@ -78,14 +78,18 @@ src/
 │   ├── icons/    # SVG 图标（brand 彩色 / ui 单色）
 │   └── images/   # 图片资源
 ├── components/   # 全局公共组件
+│   ├── base/     # 基础 / UI 增强组件
+│   ├── business/ # 跨页面通用业务组件
+│   ├── global/   # 全局单例 / 挂载型组件
+│   └── layout/   # 布局子组件
 ├── composables/  # 组合式函数（useAuth、useModal、useSWR 等）
-├── layouts/      # 布局组件（admin / blank / default）
-│   └── components/admin/  # Admin 布局子组件（Aside、Header、Main、NavTab、Menu/menus.ts）
+├── config/       # 应用级静态配置（menus.ts 等）
+├── layouts/      # 页面布局壳（admin / blank / default）
 ├── pages/        # 页面视图（文件路由，自动生成路由）
 ├── plugins/      # 插件配置（Element Plus 默认值定制）
 ├── request/      # Axios 请求封装（拦截器、错误处理、响应转换）
 ├── router/       # 路由配置、守卫与认证策略
-│   └── router-auth/  # 策略模式认证系统
+│   └── auth/     # 策略模式认证系统
 ├── stores/       # Pinia 状态管理（app / user / nav-tab）
 ├── styles/       # 全局样式（主题、过渡动画、Element Plus 覆盖）
 └── utils/        # 工具函数（缓存、日期、图标注册等）
@@ -158,7 +162,7 @@ pnpm analyze      # 构建产物分析
 
 项目使用 `vue-router/vite` 插件实现基于文件的路由，页面文件放在 `src/pages/` 目录下即可自动注册路由。
 
-路由配置**不会自动生成侧边栏菜单**。新增页面后必须手动在 `src/layouts/components/admin/Aside/Menu/menus.ts` 中添加菜单项，否则该页面不会出现在侧边栏中。
+路由配置**不会自动生成侧边栏菜单**。新增页面后必须手动在 `src/config/menus.ts` 中添加菜单项，否则该页面不会出现在侧边栏中。
 
 `meta.title` 和 `meta.icon` 仍用于面包屑和导航标签显示。
 
@@ -185,14 +189,14 @@ definePage({
 
 ### 侧边栏菜单配置
 
-侧边栏菜单统一在 `src/layouts/components/admin/Aside/Menu/menus.ts` 中手动维护，由 `Menu/index.vue` 直接引入。
+侧边栏菜单统一在 `src/config/menus.ts` 中手动维护，由 `aside/menu/index.vue` 直接引入。
 
 - 数组顺序即菜单展示顺序，`children` 使用相同规则。
 - 内部页面使用真实、完整的路由路径；外部链接使用完整 `http`/`https` 地址，点击后在新标签页打开。
 - 新增页面不会自动出现在侧边栏，必须手动添加菜单项：
 
 ```ts
-// src/layouts/components/admin/Aside/Menu/menus.ts
+// src/config/menus.ts
 export const menus: AdminApp.Menu[] = [
 	{
 		path: "/dashboard",

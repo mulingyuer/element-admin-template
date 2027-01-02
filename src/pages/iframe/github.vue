@@ -12,7 +12,7 @@
 </template>
 
 <script setup lang="ts">
-import IframePageContent from "@/components/IframePageContent.vue";
+import IframePageContent from "@/components/business/IframePageContent.vue";
 definePage({
 	meta: {
 		layout: "admin",
